@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>合約系統｜採購合約</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#161616;--line:#2b2b2b;--navy:#1d3557;--err:#ffe1de;--errline:#d93025;--warn:#fff4d6;--ok:#1e7b4a;--blue:#14328f;--muted:#5b6878;--soft:#f3f1ec}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#e8e6e1;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);font-size:15px;line-height:1.5}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+/* toolbar */
+#bar{position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+@media (max-height:900px){#bar{position:relative}}
+#bar .ttl{margin-right:auto;font-weight:700;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font-size:14px;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:#fff;color:var(--navy);font-weight:500;white-space:nowrap;text-decoration:none;display:inline-block;min-height:38px}
+.btn.primary{background:#f4b942;color:#1b1b1b;font-weight:700}
+.btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.btn.line{border:1px solid #c9ccd3}
+.btn.danger{color:#c62828;border:1px solid #e4a5a5;background:#fff}
+.btn.small{font-size:13px;padding:4px 10px;min-height:30px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#fff;color:var(--navy)}
+.pill.ok{background:#dff0e5;color:var(--ok)}.pill.wait{background:#f6e7d8;color:#9a5212}.pill.bad{background:#f8e1df;color:#b3261e}.pill.gray{background:#e6eaef;color:#5b6878}
+.wrap{max-width:1180px;margin:0 auto;padding:10px 10px 60px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:1100px){.wrap.two{grid-template-columns:minmax(0,500px) minmax(0,1fr);align-items:start}.wrap.two #previewCol{position:sticky;top:64px}}
+.card{background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.card h2{font-size:17px;margin:0 0 10px;color:var(--navy)}
+.card h3{font-size:15px;margin:12px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 10px}
+.grid .full{grid-column:1/-1}.grid .half{grid-column:span 2}
+@media (max-width:360px){.grid .half{grid-column:1/-1}}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);font-weight:700}
+label.f input,label.f select,label.f textarea{font-weight:400;color:var(--ink);border:1px solid #cfd4db;border-radius:7px;padding:7px 9px;font-size:16px;background:#fff;width:100%}
+label.f input:disabled,label.f select:disabled,.seg input:disabled+span{opacity:.75}
+.ai-fill{background:#e7f5ec!important}
+.e{background:var(--err)!important;border-color:var(--errline)!important}
+.w{background:var(--warn)!important}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd4db;border-radius:99px;padding:5px 12px;font-size:14px;cursor:pointer;background:#fff;min-height:36px}
+.seg label:has(input:checked){background:var(--navy);color:#fff;border-color:var(--navy)}
+.seg input{margin:0}
+.hint{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ph{border:1.5px dashed #b9bfc8;border-radius:8px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:var(--muted);cursor:pointer;position:relative;overflow:hidden;background:#fafafa}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph input{display:none}
+.ph .x{position:absolute;right:4px;top:4px;z-index:2;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:99px;width:26px;height:26px;cursor:pointer}
+#issues{display:none;font-size:14px}
+#issues ul{margin:0;padding:0;list-style:none}
+#issues li{padding:6px 9px;border-radius:6px;margin:4px 0;cursor:pointer}
+#issues li.E{background:var(--err)}#issues li.W{background:var(--warn)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{border-bottom:1px solid #e3e3e3;padding:7px 5px;text-align:left;vertical-align:middle}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t input[type=number]{width:70px;border:1px solid #cfd4db;border-radius:6px;padding:4px 6px;font-size:16px}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #eee;font-size:14px}
+.chk input{width:20px;height:20px;flex:none;margin-top:1px}
+.sum{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:8px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.thumbs div{position:relative}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #ddd;display:block}
+.thumbs button{position:absolute;right:2px;top:2px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:99px;width:22px;height:22px;cursor:pointer;font-size:12px}
+.drop{border:1.5px dashed #b9bfc8;border-radius:8px;padding:10px;text-align:center;color:var(--muted);font-size:13px;display:block;cursor:pointer}
+.drop input{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.right{justify-content:flex-end}
+/* ===== A4 合約 ===== */
+.pw{margin:0 auto;position:relative}
+.page{width:210mm;height:297mm;padding:8mm 10mm 7mm;background:#fff;position:relative;font-size:8.6pt;line-height:1.42;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.18);transform-origin:top left;background-repeat:repeat}
+.pw>.page{position:absolute;left:0;top:0}
+#render{position:fixed;left:0;top:0;z-index:-5;width:210mm;background:#fff}
+#render .page{box-shadow:none;transform:none!important;position:relative!important}
+.page h1{font-size:18pt;letter-spacing:.35em;text-align:center;margin:0 0 1mm}
+.page .sub{display:flex;justify-content:space-between;font-size:9.3pt;margin-bottom:1.4mm}
+.page .parties{border:1px solid var(--line);padding:1.2mm 2mm;margin-bottom:1.2mm}
+.page .sec{font-weight:700;font-size:9.1pt;margin:1.3mm 0 .4mm}
+.page .box{border:1px solid var(--line)}
+.page .r{padding:.55mm 2mm;border-top:1px solid var(--line)}
+.page .box>.r:first-child{border-top:0}
+.page table.g{width:100%;border-collapse:collapse}
+.page table.g td{border:1px solid var(--line);padding:.5mm 1.5mm}
+.page table.g td.h{background:rgba(120,105,80,.09);font-weight:500;white-space:nowrap;width:1%}
+.page .v{color:#000;font-weight:500;border-bottom:1px solid #777;padding:0 .3em;white-space:nowrap}
+.page .v.blank{display:inline-block;min-width:4em}
+.page .big{font-weight:700}
+.page .cl{margin:.4mm 0;font-size:8.4pt}
+.page .ck{display:inline-block;width:1em;height:1em;border:1px solid #222;vertical-align:-.15em;margin:0 .2em 0 .45em;position:relative}
+.page .ck.on::after{content:"";position:absolute;left:.3em;top:.02em;width:.3em;height:.6em;border:solid #000;border-width:0 .15em .15em 0;transform:rotate(45deg)}
+.page .sign{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin-top:1.6mm}
+.page .sign>div{padding:1.4mm 2mm}.page .sign>div+div{border-left:1px solid var(--line)}
+.page .sign p{margin:.4mm 0}
+.page .stamp{display:flex;gap:2mm;margin-top:1mm}
+.page .stamp i{border:1px dashed #999;height:17mm;flex:1;font-style:normal;font-size:7pt;color:#999;display:flex;align-items:center;justify-content:center}
+.page .stamp i.s{flex:none;width:17mm}
+.page .foot{position:absolute;left:10mm;right:10mm;bottom:4mm;display:flex;justify-content:space-between;font-size:7pt;color:#666;border-top:1px solid #ccc;padding-top:.6mm}
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(20,24,33,.55);z-index:100;display:none;align-items:center;justify-content:center;padding:14px}
+.ov.show{display:flex}
+.dlg{background:#fff;border-radius:12px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.dlg h3{margin:0}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:120;display:none;max-width:90vw}
+#loading{position:fixed;inset:0;background:#e8e6e1;z-index:90;display:flex;align-items:center;justify-content:center;font-size:16px;color:#444;padding:20px;text-align:center}
+@media print{#bar,.card,#loading,.ov,#toast{display:none!important}}
+</style>
+</head>
+<body>
+<div id="bar">
+  <a class="btn ghost" href="index.html#purs">← 採購合約列表</a>
+  <div class="ttl"><span id="ttl">採購合約</span><span id="stPill" class="pill" hidden></span></div>
+  <button class="btn" id="bUnlock" type="button" hidden>解除鎖定修改</button>
+  <button class="btn primary" id="bLock" type="button">檢查內容並鎖定</button>
+  <button class="btn primary" id="bPrint" type="button" hidden>匯出列印 PDF（一式兩聯）</button>
+  <button class="btn" id="bSigned" type="button" hidden>已簽約（上傳第一聯）</button>
+  <button class="btn" id="bForms" type="button" hidden>監理站書表</button>
+  <button class="btn" id="bPdf" type="button" hidden>開啟簽約 PDF</button>
+</div>
+
+<div class="wrap two" id="main">
+  <div id="formCol" style="display:flex;flex-direction:column;gap:14px">
+    <section class="card" id="issues"><h2 id="issTitle">請修正以下項目</h2><ul id="issList"></ul></section>
+
+    <section class="card" id="lockedNote" hidden><div class="row" style="justify-content:space-between"><span>合約內容已鎖定，完整內容請看合約預覽。</span><button class="btn line small" type="button" id="bShowForm">展開填寫內容</button></div></section>
+    <section class="card lockable" id="photoCard">
+      <h2>1. 拍照自動填</h2>
+      <div class="photos">
+        <label class="ph" id="ph_lic">行照<br>（正反面同一張）<input type="file" accept="image/*" capture="environment" data-img="lic"></label>
+        <label class="ph" id="ph_idf">身分證正面<input type="file" accept="image/*" capture="environment" data-img="idf"></label>
+        <label class="ph" id="ph_idb">身分證反面<input type="file" accept="image/*" capture="environment" data-img="idb"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn primary" type="button" id="bOcr">AI 讀取，自動填入</button><span class="hint" id="ocrHint">拍完按這裡，AI 讀完會把資料填進下面，綠底的欄位請逐欄核對。照片只存在公司雲端。</span></div>
+    </section>
+
+    <form id="F" autocomplete="off" onsubmit="return false" style="display:flex;flex-direction:column;gap:14px">
+    <section class="card lockable">
+      <h2>2. 簽約資料</h2>
+      <div class="grid">
+        <label class="f half">買方公司（乙方）<select name="company"></select></label>
+        <label class="f" id="salesBox" hidden>業務<select name="sales"></select></label>
+        <label class="f">簽約日<input type="date" name="signDate"></label>
+      </div>
+    </section>
+
+    <section class="card lockable">
+      <h2>3. 賣方（甲方）</h2>
+      <div class="seg" style="margin-bottom:8px"><label><input type="radio" name="sellerType" value="個人">個人</label><label><input type="radio" name="sellerType" value="公司">公司</label></div>
+      <div class="grid">
+        <label class="f half"><span class="lbl-name">姓名</span><input name="sellerName"></label>
+        <label class="f"><span class="lbl-id">身分證字號</span><input name="sellerId" autocapitalize="characters"></label>
+        <label class="f ind">出生日期（民國）<input name="sellerBirth" placeholder="89.02.19" inputmode="decimal"></label>
+        <label class="f corp">代表人<input name="sellerRep"></label>
+        <label class="f">行動電話<input name="sellerPhone" inputmode="tel"></label>
+        <label class="f full">地址<input name="sellerAddr" placeholder="以身分證背面為準（含鄰）"></label>
+        <label class="f ind">身分證發證日期（民國）<input name="idIssue" placeholder="104.06.24" inputmode="decimal"></label>
+        <label class="f ind">發證地點<input name="idPlace" placeholder="桃市"></label>
+        <label class="f ind">領補換類別<select name="idType"><option value="">請選擇</option><option>換發</option><option>補發</option><option>初發</option></select></label>
+      </div>
+      <p class="hint ind">發證日期、地點、類別給 Bella 用內政部「國民身分證領補換資料查詢」核對是不是最新的身分證。</p>
+    </section>
+
+    <section class="card lockable">
+      <h2>4. 車輛（依行照）</h2>
+      <div class="grid">
+        <label class="f">牌照號碼<input name="plate" autocapitalize="characters" placeholder="BPR-8965"></label>
+        <label class="f">牌照種類<input name="plateKind" placeholder="自用小客車"></label>
+        <label class="f">行照上的車主<input name="licOwner"></label>
+        <label class="f">廠牌<input name="brand" autocapitalize="characters"></label>
+        <label class="f">型式<input name="model"></label>
+        <label class="f">出廠年月（西元）<input name="mfg" placeholder="2016.04" inputmode="decimal"></label>
+        <label class="f">排氣量（cc）<input name="cc" inputmode="numeric"></label>
+        <label class="f">燃料種類<input name="fuel" placeholder="汽油"></label>
+        <label class="f">顏色<input name="color"></label>
+        <label class="f full">車身式樣及附加配備<input name="bodyEquip"></label>
+        <label class="f half">車身號碼<input name="vin" autocapitalize="characters"></label>
+        <label class="f">引擎號碼<input name="engineNo" autocapitalize="characters"></label>
+        <label class="f" style="justify-content:flex-end"><span style="display:flex;gap:6px;align-items:center;font-weight:400;color:var(--ink)"><input type="checkbox" name="engineNone" style="width:auto">行照未記載</span></label>
+        <label class="f">載運人數<input name="seats" inputmode="numeric"></label>
+        <label class="f">里程數（公里）<input name="mileage" inputmode="numeric" data-money></label>
+        <label class="f">指定檢驗日期（民國）<input name="inspDate" placeholder="115.06.09" inputmode="decimal"></label>
+        <label class="f">最近檢驗合格日（民國）<input name="lastInsp" placeholder="115.06.29" inputmode="decimal"></label>
+      </div>
+      <h3>貸款</h3>
+      <div class="row"><div class="seg"><label><input type="radio" name="loan" value="無">無貸款</label><label><input type="radio" name="loan" value="有">有貸款／設定</label></div>
+        <label class="f" id="loanAmtBox" style="flex:1;min-width:150px">代償金額<input name="loanAmt" inputmode="numeric" data-money></label></div>
+    </section>
+
+    <section class="card lockable">
+      <h2>5. 價金與付款</h2>
+      <div class="grid">
+        <label class="f">成交總價<input name="price" inputmode="numeric" data-money></label>
+        <div class="full"><div class="seg"><label><input type="radio" name="payMode" value="one">現場一次付清</label><label><input type="radio" name="payMode" value="dep">先付小額定金</label></div></div>
+        <label class="f depOnly">定金<input name="deposit" inputmode="numeric" data-money></label>
+        <label class="f depOnly">定金付款方式<select name="depMethod"><option>現金</option><option>匯款</option></select></label>
+        <label class="f depOnly">定金收受日<input type="date" name="depDate"></label>
+        <label class="f">尾款（自動計算）<input name="balance" readonly tabindex="-1" style="background:#f4f4f4"></label>
+        <label class="f">尾款付款方式<select name="balMethod"><option value="">請選擇</option><option>匯款</option><option>現金</option><option>抵付車款</option></select></label>
+        <label class="f">尾款付清期限<input type="date" name="balDue"></label>
+      </div>
+      <p class="hint" id="payHint"></p>
+    </section>
+
+    <section class="card lockable">
+      <h2>6. 證件、鑰匙與短少扣款</h2>
+      <table class="t"><thead><tr><th>項目</th><th>數量</th><th>每短少一項扣款（元）</th></tr></thead><tbody>
+        <tr><td>出廠證明</td><td><input name="fcCount" inputmode="numeric" style="width:60px" class="cnt"> 本</td><td><input name="fcAmt" inputmode="numeric" data-money style="width:110px"></td></tr>
+        <tr><td>海關完稅證明</td><td><input name="taxCount" inputmode="numeric" style="width:60px" class="cnt"> 本</td><td><input name="taxAmt" inputmode="numeric" data-money style="width:110px"></td></tr>
+        <tr><td>備份鑰匙</td><td><input name="keyCount" inputmode="numeric" style="width:60px" class="cnt"> 支</td><td><input name="keyAmt" inputmode="numeric" data-money style="width:110px"></td></tr>
+      </tbody></table>
+      <p class="hint">沒有就填 0。扣款金額每份合約現場和客人談好再填，車越貴補辦越貴，金額最好接近實際補辦成本。</p>
+    </section>
+
+    <section class="card lockable">
+      <h2>7. 鈑件</h2>
+      <div class="seg"><label><input type="radio" name="panel" value="否">否，全車原鈑件</label><label><input type="radio" name="panel" value="是">是，有更換鈑件</label></div>
+      <div id="partsBox" style="margin-top:8px">
+        <div class="hint" style="margin-bottom:4px">已知更換部位（會印在合約上）：</div>
+        <div class="grid">
+          <label class="f"><span style="display:flex;gap:6px;color:var(--ink);font-weight:400"><input type="checkbox" name="pt_hood" style="width:auto">引擎蓋</span></label>
+          <label class="f"><span style="display:flex;gap:6px;color:var(--ink);font-weight:400"><input type="checkbox" name="pt_roof" style="width:auto">車頂</span></label>
+          <label class="f"><span style="display:flex;gap:6px;color:var(--ink);font-weight:400"><input type="checkbox" name="pt_trunk" style="width:auto">後廂蓋／行李箱蓋／尾門</span></label>
+          <label class="f"><span style="display:flex;gap:6px;color:var(--ink);font-weight:400"><input type="checkbox" name="pt_door" style="width:auto">車門</span><input name="doorPos" placeholder="位置，例：左前、右後"></label>
+          <label class="f"><span style="display:flex;gap:6px;color:var(--ink);font-weight:400"><input type="checkbox" name="pt_ff" style="width:auto">前葉子板</span><input name="ffPos" placeholder="左／右（選填）"></label>
+          <label class="f"><span style="display:flex;gap:6px;color:var(--ink);font-weight:400"><input type="checkbox" name="pt_rf" style="width:auto">後葉子板</span><input name="rfPos" placeholder="左／右（選填）"></label>
+          <label class="f full"><span style="display:flex;gap:6px;color:var(--ink);font-weight:400"><input type="checkbox" name="pt_other" style="width:auto">其他</span><input name="otherPart" placeholder="自己填"></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="card lockable">
+      <h2>8. 交車、過戶與稅費</h2>
+      <div class="grid">
+        <label class="f half">乙方接管時間<input type="datetime-local" name="handover"></label>
+        <label class="f">甲方交車期限<input type="date" name="deliverBy"></label>
+        <label class="f">預計過戶日<input type="date" name="transfer"></label>
+        <label class="f">稅費年度（民國）<input name="taxYear" inputmode="numeric"></label>
+        <div class="f full" style="display:flex;flex-wrap:wrap;gap:12px;font-size:14px">
+          <span>全期牌照稅由 <span class="seg" style="display:inline-flex"><label><input type="radio" name="licTax" value="甲">甲方</label><label><input type="radio" name="licTax" value="乙">乙方</label></span> 繳清</span>
+          <span>全期燃料費由 <span class="seg" style="display:inline-flex"><label><input type="radio" name="fuelFee" value="甲">甲方</label><label><input type="radio" name="fuelFee" value="乙">乙方</label></span> 繳清</span></div>
+      </div>
+      <div class="sum" id="inspBox"></div>
+      <h3>代售人（沒有就空白）</h3>
+      <div class="grid"><label class="f">姓名<input name="agentName"></label><label class="f">電話<input name="agentPhone" inputmode="tel"></label><label class="f full">地址<input name="agentAddr"></label></div>
+    </section>
+    </form>
+
+    <!-- 鎖定之後才出現 -->
+    <section class="card" id="secTrade" hidden></section>
+    <section class="card" id="secCheck" hidden></section>
+    <section class="card" id="secPay" hidden></section>
+  </div>
+
+  <div id="previewCol">
+    <div class="hint" style="margin:0 0 6px">合約預覽（印出來就是這樣）</div>
+    <div id="pv"></div>
+  </div>
+</div>
+
+<div id="render" aria-hidden="true"></div>
+<div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="ov" id="busy"><div class="dlg" style="max-width:360px;text-align:center"><p id="busyMsg" style="margin:6px 0">處理中…</p></div></div>
+<div id="loading">讀取資料中…</div>
+<div id="toast"></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function(){
+"use strict";
+// ===== 設定（跟 index.html 一樣）=====
+const LIFF_ID = '2012275132-Rf1eHEcV';
+const API_URL = 'https://script.google.com/macros/s/AKfycby_vI567ooErkHa1ay1hhoM9KjoTuelECq1w-qJB8yX_j2XvsuQZ2xR6M7fke8dFZSg/exec';
+
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const F=$('#F'), qs=new URLSearchParams(location.search);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>(n===''||n==null||isNaN(n))?'':Number(n).toLocaleString('en-US');
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let showForm=false;
+let INIT=null, PUR=null, KID=qs.get('id')||'', IMG={}, IMGNEW={}, editing=true, AIF={};
+const draftKey=()=>'yc_pur_draft_'+(KID||'new');
+
+/* ---------- API ---------- */
+function relogin(){try{liff.logout();}catch(e){}liff.login({redirectUri:location.href});}
+function tokenOk(){try{const t=liff.getDecodedIDToken();return !!(t&&t.exp*1000>Date.now()+60000);}catch(e){return false;}}
+async function api(payload){
+  if(!tokenOk()){relogin();throw new Error('relogin');}
+  const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({idToken:liff.getIDToken()},payload))});
+  const j=await res.json();
+  if(j.authError){toast('登入已過期，重新登入中…');setTimeout(relogin,1200);}
+  return j;
+}
+function toast(m,ms){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||3500);}
+function busy(m){const b=$('#busy');if(m===false){b.classList.remove('show');return;}$('#busyMsg').textContent=m;b.classList.add('show');}
+function modal(html){$('#dlg').innerHTML=html;$('#ov').classList.add('show');}
+function closeModal(){$('#ov').classList.remove('show');}
+async function act(payload,btn,okMsg){
+  if(btn){btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='處理中…';}
+  try{const r=await api(payload);toast(r.message||(r.ok?okMsg||'完成':'失敗'),5000);if(r.ok){closeModal();await reload();}return r;}
+  catch(e){if(e.message!=='relogin')toast('連線失敗，請再試一次');}
+  finally{if(btn&&document.body.contains(btn)){btn.disabled=false;btn.textContent=btn.dataset.t;}}
+}
+
+/* ---------- 表單讀寫 ---------- */
+function el(n){return F.elements[n];}
+function v(n){const e=el(n);if(!e)return '';if(typeof RadioNodeList!=='undefined'&&e instanceof RadioNodeList)return e.value;if(e.type==='checkbox')return e.checked;return (e.value||'').trim();}
+function num(n){const s=String(v(n)).replace(/[,\s]/g,'');if(s==='')return null;if(!/^\d+$/.test(s))return NaN;return +s;}
+function setv(n,val){const e=el(n);if(!e)return;if(typeof RadioNodeList!=='undefined'&&e instanceof RadioNodeList){Array.from(e).forEach(r=>r.checked=r.value===val);}else if(e.type==='checkbox')e.checked=!!val;else e.value=val==null?'':val;}
+function collect(){const o={};Array.from(F.elements).forEach(e=>{if(!e.name||e.name==='balance')return;if(e.type==='radio'){if(e.checked)o[e.name]=e.value;else if(!(e.name in o))o[e.name]='';}else if(e.type==='checkbox')o[e.name]=e.checked;else o[e.name]=(e.value||'').trim();});return o;}
+function applyFields(o){Object.entries(o||{}).forEach(([k,val])=>setv(k,val));}
+function save(){if(!editing)return;store.set(draftKey(),{d:collect(),IMG:IMGNEW});}
+
+/* ---------- 工具 ---------- */
+function twId(id){id=String(id).toUpperCase();if(!/^[A-Z][12890]\d{8}$/.test(id))return false;const map='ABCDEFGHJKLMNPQRSTUVXYWZIO';const code=map.indexOf(id[0])+10;let sum=Math.floor(code/10)+(code%10)*9;const w=[8,7,6,5,4,3,2,1,1];for(let i=1;i<10;i++)sum+=(+id[i])*w[i-1];return sum%10===0;}
+function twTax(t){if(!/^\d{8}$/.test(t))return false;const w=[1,2,1,2,1,2,4,1];let s=0;for(let i=0;i<8;i++){const p=(+t[i])*w[i];s+=Math.floor(p/10)+p%10;}return s%5===0||(t[6]==='7'&&(s+1)%5===0);}
+function phoneOk(p){const d=String(p).replace(/\D/g,'');return /^09\d{8}$/.test(d)||/^0[2-8]\d{7,8}$/.test(d);}
+function roc(s){const m=String(s||'').trim().match(/^(\d{2,3})[.\/\-](\d{1,2})[.\/\-](\d{1,2})$/);if(!m)return null;const d=new Date(+m[1]+1911,+m[2]-1,+m[3]);return d.getMonth()===+m[2]-1?d:null;}
+function iso(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
+function mfgDate(s){const m=String(s||'').trim().match(/^(\d{4})[.\/\-年](\d{1,2})/);return m&&+m[2]>=1&&+m[2]<=12?{y:+m[1],m:+m[2]}:null;}
+const rocTxt=d=>d?`${d.getFullYear()-1911} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`:'';
+const slash=d=>d?`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`:'';
+const todayIso=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;};
+function addMonths(d,n){const x=new Date(d);x.setMonth(x.getMonth()+n);return x;}
+function cnAmount(n){
+  if(n==null||isNaN(n))return '';if(n===0)return '零元整';
+  const D='零壹貳參肆伍陸柒捌玖',U=['','拾','佰','仟'],B=['','萬','億'];
+  const grp=x=>{let r='',z=false;const s=String(x).padStart(4,'0');for(let k=0;k<4;k++){const c=+s[k];if(c===0){z=true;}else{if(z&&r)r+='零';z=false;r+=D[c]+U[3-k];}}return r;};
+  const parts=[];let t=n;while(t>0){parts.unshift(t%10000);t=Math.floor(t/10000);}
+  let out='',needZ=false;parts.forEach((g,i)=>{const bi=parts.length-1-i;if(g===0){needZ=true;return;}if(out&&(needZ||g<1000))out+='零';out+=grp(g)+B[bi];needZ=false;});
+  return out+'元整';
+}
+function age(birth,at){if(!birth||!at)return null;let a=at.getFullYear()-birth.getFullYear();const m=at.getMonth()-birth.getMonth();if(m<0||(m===0&&at.getDate()<birth.getDate()))a--;return a;}
+
+/* ---------- 驗車判斷（以預計過戶日計算）---------- */
+function inspJudge(){
+  const T=iso(v('transfer')),mf=mfgDate(v('mfg'));
+  if(!T||!mf)return {need:'',text:'填好出廠年月和預計過戶日，系統會判斷過戶前要不要驗車。'};
+  const months=(T.getFullYear()-mf.y)*12+(T.getMonth()+1-mf.m);
+  if(months>=120){
+    const L=roc(v('lastInsp'));
+    if(L&&L<=T&&addMonths(L,3)>=T)return {need:'',text:`出廠滿 10 年。最近一次檢驗合格 ${rocTxt(L)}，在過戶日前 3 個月內，<b>免驗，可直接過戶</b>。`};
+    return {need:'出廠滿10年，需臨時檢驗',text:`⚠ 出廠滿 10 年，${L?`最近一次檢驗合格 ${rocTxt(L)} 已超過 3 個月`:'沒有最近檢驗合格日'}：<b>過戶前要先到監理站臨時檢驗</b>（過戶日前 3 個月內有檢驗合格就免驗）。`};
+  }
+  const I=roc(v('inspDate'));
+  if(!I)return {need:'',text:`出廠未滿 10 年${months<60?'（未滿 5 年，免定期檢驗）':''}：沒有指定檢驗日，免驗。`};
+  let best=null;[-1,0,1].forEach(k=>{const d=new Date(T.getFullYear()+k,I.getMonth(),I.getDate());if(!best||Math.abs(d-T)<Math.abs(best-T))best=d;});
+  if(addMonths(best,-1)<=T&&T<=addMonths(best,1))return {need:'定檢期間，需先定檢',text:`⚠ 出廠未滿 10 年，過戶日落在定檢期間（指定檢驗日 ${best.getMonth()+1}/${best.getDate()} 前後 1 個月內）：<b>要先完成定期檢驗再過戶</b>。`};
+  return {need:'',text:`出廠未滿 10 年，過戶日不在定檢期間（指定檢驗日 ${I.getMonth()+1}/${I.getDate()}），免驗。`};
+}
+
+/* ---------- 計算與畫面 ---------- */
+const comp=()=>(INIT&&INIT.companies||[]).find(c=>c['編號']===v('company'))||null;
+function amounts(){const price=num('price'),one=v('payMode')==='one',dep=one?0:num('deposit');const bal=price!=null&&!isNaN(price)&&dep!=null&&!isNaN(dep)?price-dep:null;return {price,dep,bal,one};}
+function sync(){
+  const corp=v('sellerType')==='公司';
+  $$('.ind').forEach(x=>x.hidden=corp);$$('.corp').forEach(x=>x.hidden=!corp);
+  $('.lbl-name').textContent=corp?'公司名稱':'姓名';$('.lbl-id').textContent=corp?'統一編號':'身分證字號';
+  const one=v('payMode')==='one';$$('.depOnly').forEach(x=>x.hidden=one);
+  const a=amounts();el('balance').value=a.bal!=null?money(a.bal):'';
+  if(one&&!v('balDue')&&v('signDate'))setv('balDue',v('signDate'));
+  $('#loanAmtBox').hidden=v('loan')!=='有';
+  $('#partsBox').hidden=v('panel')!=='是';
+  el('engineNo').disabled=!editing||v('engineNone');
+  $('#payHint').innerHTML=v('balMethod')==='抵付車款'?'抵付車款：合約會加印抵付條文。客人沒買車時，可在系統按「改為一般付款」改成匯款或現金。':one?'現場一次付清：定金 0（合約印「零元整」），尾款付款期限是簽約當天；過戶檢核要在付款前完成。':'';
+  $('#inspBox').innerHTML='<b>驗車判斷</b><br>'+inspJudge().text;
+  renderPreview();
+}
+
+/* ---------- 檢查 ---------- */
+function validate(){
+  const I=[],E=(n,m)=>I.push({l:'E',n,m}),W=(n,m)=>I.push({l:'W',n,m});
+  const corp=v('sellerType')==='公司',a=amounts();
+  if(!v('company'))E('company','請選擇買方公司');
+  if(INIT&&!INIT.me.isSales&&!v('sales'))E('sales','請選擇業務');
+  if(!v('signDate'))E('signDate','請填簽約日');
+  if(!v('sellerType'))E('sellerType','請選賣方是個人還是公司');
+  if(!v('sellerName'))E('sellerName','請填賣方'+(corp?'公司名稱':'姓名'));
+  const sid=v('sellerId').toUpperCase();
+  if(!sid)E('sellerId','請填賣方'+(corp?'統一編號':'身分證字號'));
+  else if(corp?!twTax(sid):!twId(sid))E('sellerId',(corp?'統一編號':'身分證字號')+'格式不正確，請核對');
+  if(corp&&!v('sellerRep'))W('sellerRep','公司賣方請填代表人');
+  if(!v('sellerPhone'))E('sellerPhone','請填賣方電話');else if(!phoneOk(v('sellerPhone')))W('sellerPhone','賣方電話格式看起來不對');
+  if(!v('sellerAddr'))E('sellerAddr','請填賣方地址');
+  if(!corp){
+    const b=roc(v('sellerBirth'));if(!b)W('sellerBirth','出生日期請用民國寫法，例 89.02.19');
+    else if(age(b,iso(v('signDate'))||new Date())<18)W('sellerBirth','賣方未滿 18 歲：需要法定代理人同意，並帶法定代理人身分證');
+    if(!roc(v('idIssue'))||!v('idPlace')||!v('idType'))W('idIssue','身分證發證日期、地點、類別沒填齊，Bella 核對最新身分證會用到');
+  }
+  if(!/^[A-Z0-9]{2,4}-[A-Z0-9]{2,4}$/.test(v('plate').toUpperCase()))E('plate','牌照號碼格式不對（例 BPR-8965）');
+  if(!v('plateKind'))E('plateKind','請填牌照種類');
+  if(!v('brand'))E('brand','請填廠牌');if(!v('model'))E('model','請填型式');
+  if(!mfgDate(v('mfg')))E('mfg','出廠年月請填西元，例 2016.04');
+  if(!v('vin'))E('vin','請填車身號碼');else if(v('vin').replace(/\s/g,'').length!==17)W('vin','車身號碼不是 17 碼，請再核對');
+  if(!v('engineNo')&&!v('engineNone'))E('engineNo','請填引擎號碼；行照沒有記載就勾「行照未記載」');
+  if(!v('licOwner'))E('licOwner','請填行照上的車主');else if(v('licOwner')!==v('sellerName'))W('licOwner','行照車主和賣方不同：要附行照車主的委託書');
+  if(!v('mileage'))E('mileage','請填里程數');
+  if(!v('loan'))E('loan','請選有沒有貸款');else if(v('loan')==='有'&&!num('loanAmt'))E('loanAmt','有貸款請填代償金額（要附清償證明）');
+  if(!a.price)E('price','請填成交總價');
+  if(!v('payMode'))E('payMode','請選付款情境');
+  else if(!a.one){if(!a.dep)E('deposit','請填定金（現場一次付清請選另一個選項）');else if(a.dep>=a.price)E('deposit','定金要小於成交價');if(!v('depDate'))E('depDate','請填定金收受日');}
+  if(!v('balMethod'))E('balMethod','請選尾款付款方式');
+  if(!v('balDue'))E('balDue','請填尾款付清期限');
+  [['fc','出廠證明'],['tax','海關完稅證明'],['key','備份鑰匙']].forEach(([k,n])=>{const c=num(k+'Count');if(c==null||isNaN(c))E(k+'Count',n+'數量要填（沒有就填 0）');else if(c>0&&!num(k+'Amt'))E(k+'Amt',n+'有 '+c+' 項，請填每短少一項的扣款金額');});
+  if(!v('panel'))E('panel','請選有沒有更換鈑件');
+  else if(v('panel')==='是'){if(!['pt_hood','pt_roof','pt_trunk','pt_door','pt_ff','pt_rf','pt_other'].some(k=>v(k)))E('panel','請勾選已知更換的部位');if(v('pt_door')&&!v('doorPos'))E('doorPos','請填哪一個車門');if(v('pt_other')&&!v('otherPart'))E('otherPart','請填其他部位');}
+  if(!v('handover'))E('handover','請填乙方接管時間');if(!v('deliverBy'))E('deliverBy','請填甲方交車期限');if(!v('transfer'))E('transfer','請填預計過戶日');
+  if(!/^\d{2,3}$/.test(v('taxYear')))E('taxYear','請填稅費年度（民國）');
+  if(!v('licTax'))E('licTax','請選牌照稅由誰繳');if(!v('fuelFee'))E('fuelFee','請選燃料費由誰繳');
+  if(corp)W('sellerType','賣方是公司：記得拿發票、公司登記表或核准函、最近一期 401 表，過戶登記書要蓋公司大小章');
+  if(INIT&&(INIT.related||[]).includes(v('sellerName')))W('sellerName','賣方是關係企業：系統會標記為關係人交易');
+  const ij=inspJudge();if(ij.need)W('transfer',ij.text.replace(/<[^>]+>/g,''));
+  if(!IMG.lic)W('','還沒拍行照（建議拍，會存到公司雲端）');
+  return I;
+}
+function showIssues(I,title){
+  const box=$('#issues');
+  $$('.e,.w').forEach(x=>x.classList.remove('e','w'));
+  if(!I.length){box.style.display='none';return;}
+  box.style.display='block';$('#issTitle').textContent=title||'請修正以下項目';
+  $('#issList').innerHTML=I.map((x,i)=>`<li class="${x.l}" data-i="${i}"><b>${x.l==='E'?'必改':'提醒'}</b> ${esc(x.m)}</li>`).join('');
+  I.forEach(x=>{const e=x.n&&el(x.n);if(!e)return;const t=e instanceof RadioNodeList?e[0]&&e[0].closest('.seg'):e;if(t)t.classList.add(x.l==='E'?'e':'w');});
+  box._I=I;
+}
+$('#issList').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;const x=$('#issues')._I[+li.dataset.i];const t=x.n&&el(x.n);const n=t instanceof RadioNodeList?t[0]:t;if(n){n.scrollIntoView({behavior:'smooth',block:'center'});try{n.focus({preventScroll:true});}catch(_){}}});
+
+/* ---------- 合約預覽 ---------- */
+const V=(s,cls)=>`<span class="v ${cls||''}${s?'':' blank'}">${esc(s)}</span>`;
+const CK=on=>`<span class="ck${on?' on':''}"></span>`;
+function partsTxt(){const P=[];if(v('pt_hood'))P.push('引擎蓋');if(v('pt_roof'))P.push('車頂');if(v('pt_door'))P.push('車門（'+v('doorPos')+'）');if(v('pt_ff'))P.push('前葉子板'+(v('ffPos')?'（'+v('ffPos')+'）':''));if(v('pt_rf'))P.push('後葉子板'+(v('rfPos')?'（'+v('rfPos')+'）':''));if(v('pt_trunk'))P.push('後廂蓋／行李箱蓋／尾門');if(v('pt_other'))P.push(v('otherPart'));return P;}
+function pageHtml(copy){
+  const c=comp()||{},a=amounts(),corp=v('sellerType')==='公司',no=PUR?PUR['合約編號']:'（鎖定後產生）';
+  const sd=iso(v('signDate')),dd=iso(v('depDate')),bd=iso(v('balDue')),db=iso(v('deliverBy'));
+  const ho=v('handover').replace('T',' ');
+  const swap=v('balMethod')==='抵付車款',bm=v('balMethod'),dm=v('depMethod');
+  const cnt=k=>{const n=num(k+'Count');return n==null||isNaN(n)?'':String(n);},amt=k=>{const n=num(k+'Amt');return n?money(n):'—';};
+  const yes=v('panel')==='是',P=partsTxt();
+  const staff=(INIT&&INIT.staff||[]).find(s=>s.en===(INIT.me.isSales?INIT.me.en:v('sales')))||{};
+  return `<section class="page">
+  <h1>汽車買賣合約書</h1>
+  <div class="sub"><span>（採購）</span><b>簽約日期：中華民國 ${V(sd?sd.getFullYear()-1911:'')} 年 ${V(sd?sd.getMonth()+1:'')} 月 ${V(sd?sd.getDate():'')} 日</b><span>合約編號 ${V(no)}</span></div>
+  <div class="parties">立合約人　賣方：${V(v('sellerName'))}（以下簡稱甲方）　買方：${V(c['公司名稱']||'')}（以下簡稱乙方）<br>茲經雙方同意，共立買賣合約如下：</div>
+  <div class="sec">第一條：標的物（依行照記載）</div>
+  <table class="g">
+    <tr><td class="h">廠　牌</td><td>${esc(v('brand'))}</td><td class="h">型　式</td><td>${esc(v('model'))}</td><td class="h">出廠年月</td><td>${esc((mfgDate(v('mfg'))||{}).y||'')}${mfgDate(v('mfg'))?' 年 '+mfgDate(v('mfg')).m+' 月':''}</td></tr>
+    <tr><td class="h">牌照號碼</td><td>${esc(v('plate').toUpperCase())}</td><td class="h">車身號碼</td><td>${esc(v('vin').toUpperCase())}</td><td class="h">引擎號碼</td><td>${v('engineNone')?'（行照未記載）':esc(v('engineNo').toUpperCase())}</td></tr>
+    <tr><td class="h">牌照種類</td><td>${esc(v('plateKind'))}</td><td class="h">里程表數</td><td>${v('mileage')?esc(v('mileage'))+' 公里':''}</td><td class="h">接管時間</td><td>${esc(ho)}</td></tr>
+  </table>
+  <div class="sec">第二條：價金及付款</div>
+  <div class="box">
+    <div class="r">一、成交總價：新臺幣 ${V(a.price?cnAmount(a.price):'','big')}（NT$${a.price?money(a.price):'　　　'}）</div>
+    <div class="r">二、定　　金：新臺幣 ${V(a.dep!=null&&!isNaN(a.dep)?cnAmount(a.dep):'','big')}（NT$${a.dep!=null&&!isNaN(a.dep)?money(a.dep):'　　'}）
+      付款方式${CK(!a.one&&dm==='現金')}現金${CK(!a.one&&dm==='匯款')}匯款　收受日：${V(a.one?'—':(dd?`${dd.getFullYear()-1911}/${dd.getMonth()+1}/${dd.getDate()}`:''))}</div>
+    <div class="r">三、尾　　款：新臺幣 ${V(a.bal!=null&&!isNaN(a.bal)?cnAmount(a.bal):'','big')}（NT$${a.bal!=null&&!isNaN(a.bal)?money(a.bal):'　　'}）
+      付款方式${CK(bm==='現金')}現金${CK(bm==='匯款')}匯款${CK(swap)}抵付車款，應於中華民國 ${V(bd?rocTxt(bd):'')} 前付清。
+      <br><span style="font-size:8pt;color:#444">款項匯入甲方本人帳戶；如需匯入他人帳戶，甲方應另簽第三人支付授權書。</span></div>
+    ${swap?`<div class="r">四、本車款用以抵付甲方向乙方購買車輛之車款。若甲方未成立購車合約，本車款改以匯款或現金支付。</div>`:''}
+  </div>
+  <div class="sec">第三條：證件及鑰匙</div>
+  <div class="box"><div class="r">甲方應交付：出廠證明 ${V(cnt('fc'))} 本、海關完稅證明 ${V(cnt('tax'))} 本、備份鑰匙 ${V(cnt('key'))} 支。交車時如有短少，甲方同意每短少一項依下列金額自尾款扣除：備份鑰匙每支新臺幣 ${V(amt('key'))} 元、出廠證明新臺幣 ${V(amt('fc'))} 元、海關完稅證明新臺幣 ${V(amt('tax'))} 元。</div></div>
+  <div class="sec">第四條：交車及車況</div>
+  <p class="cl">甲方應於中華民國 ${V(db?rocTxt(db):'')} 前，帶齊證件連同本車交付乙方，交車時車況應與議價時相同。乙方發現議價時所無之碰撞損傷、零件故障、證件不齊、里程數不實，或引擎、變速系統故障時，得要求退車或重新議價，甲方不得異議。</p>
+  <div class="sec">第五條：鈑件及第三方鑑定</div>
+  <div class="box"><div class="r">本車是否曾更換鈑件：${CK(v('panel')==='否')}否${CK(yes)}是${yes&&P.length?'，已知更換部位：'+P.map(p=>V(p)).join('、'):''}</div>
+    <div class="r">${v('panel')?(yes?'除上述已註記之更換部位外，可配合第三方鑑定，車況若與現場約定不符，買方有權依鑑價比例圖折抵車款或全額解約退車。':'全車原鈑件，可配合第三方鑑定，若發現鈑件更換，買方有權依鑑價比例圖折抵車款或全額解約退車。'):'　'}</div></div>
+  <div class="sec">第六條：退車事由</div>
+  <p class="cl">一、本車如遭吊扣牌照，或因其他原因無法辦理過戶，乙方得無條件解約退車，甲方應退還全部已收款項。<br>二、交車後乙方發現本車為借屍還魂車，或有車身熔接、證件或引擎號碼偽造、泡水等情事，得要求退車，甲方應無條件退還全部車款（代售人視同法定代理人）。</p>
+  <div class="sec">第七條：違約及不得轉賣</div>
+  <p class="cl">一、合約成立後雙方不得違約。甲方違約不賣時，應按已收款項之倍數償還乙方；甲方及代售人應負民法物之瑕疵擔保責任。<br>二、甲方收受乙方所支付之定金或簽訂本合約後，於約定期限內不得轉賣本車；如需轉賣，應經乙方同意。</p>
+  <div class="sec">第八條：代償及稅費</div>
+  <p class="cl">一、甲方同意乙方自車款扣除代償、代繳之稅金、罰鍰、貸（借）款及其他一切費用。<br>二、本車 ${V(v('taxYear'))} 年度全期牌照稅由 ${V(v('licTax'))} 方負責繳清；全期燃料費由 ${V(v('fuelFee'))} 方負責繳清；過戶手續費由乙方負責；保險由乙方負責。甲方同意由乙方全權辦理過戶。</p>
+  <div class="sec">第九條：其他</div>
+  <p class="cl">本合約一式兩份，雙方各執一份為憑，簽約當日生效。</p>
+  <div class="sign">
+    <div><b>甲方（賣方）</b>
+      <p>${corp?'公司名稱':'姓名'}：${V(v('sellerName'))}　${corp?'統一編號':'身分證統一編號'}：${V(v('sellerId').toUpperCase())}</p>
+      ${corp?`<p>代表人：${V(v('sellerRep'))}</p>`:''}
+      <p>地址：<span class="v" style="white-space:normal">${esc(v('sellerAddr'))}</span></p>
+      <p>電話：${V(v('sellerPhone'))}　代售人：${V(v('agentName')||'無')}${v('agentPhone')?'　'+esc(v('agentPhone')):''}</p>
+      <div class="stamp"><i>${corp?'公司大章':'簽名或蓋章'}</i>${corp?'<i class="s">負責人章</i>':''}</div></div>
+    <div><b>乙方（買方）</b>
+      <p>${esc(c['公司名稱']||'')}　統編：${esc(c['統一編號']||'')}</p>
+      <p>地址：${esc(c['地址']||'')}</p>
+      <p>電話：${esc(c['電話']||'')}　業務代表：${V(staff.name||'')}</p>
+      <div class="stamp"><i>公司大章</i><i class="s">負責人章</i></div></div>
+  </div>
+  <div class="foot"><span>${esc(copy||'合約編號 '+no)}</span><span>印花自貼</span></div>
+</section>`;
+}
+let WM='';
+function makeWatermark(){
+  const c=comp();if(!c){WM='';return;}
+  const cv=document.createElement('canvas'),S=2,TW=330,TH=230;cv.width=TW*S;cv.height=TH*S;
+  const x=cv.getContext('2d');x.scale(S,S);x.translate(TW/2,TH/2);x.rotate(-28*Math.PI/180);x.textAlign='center';x.textBaseline='middle';x.fillStyle='rgba(150,25,25,.075)';
+  const ff='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';let fs=21;x.font=`700 ${fs}px ${ff}`;while(x.measureText(c['公司名稱']).width>300&&fs>12){fs--;x.font=`700 ${fs}px ${ff}`;}
+  x.fillText(c['公司名稱'],0,-9);x.font=`500 11px ${ff}`;x.fillText((PUR?'採購合約 '+PUR['合約編號']+'・':'')+'本公司專用合約',0,14);WM=cv.toDataURL('image/png');
+}
+function paint(pg){if(WM){pg.style.backgroundImage=`url(${WM})`;pg.style.backgroundSize='330px 230px';}}
+let pvTimer=0;
+function renderPreview(){clearTimeout(pvTimer);pvTimer=setTimeout(()=>{makeWatermark();const host=$('#pv');host.innerHTML='<div class="pw">'+pageHtml()+'</div>';paint(host.querySelector('.page'));fit();},60);}
+function fit(){const wr=$('#pv .pw');if(!wr)return;const pg=wr.firstElementChild,col=$('#previewCol').clientWidth||window.innerWidth;const z=Math.min(1,(col-4)/pg.offsetWidth);pg.style.transform=z<1?`scale(${z})`:'';wr.style.width=pg.offsetWidth*z+'px';wr.style.height=pg.offsetHeight*z+'px';}
+window.addEventListener('resize',fit);
+
+/* ---------- PDF ---------- */
+function jpegPdf(imgs){
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;
+  const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length;};
+  push(new Uint8Array([0x25,0x50,0x44,0x46,0x2D,0x31,0x2E,0x34,0x0A,0x25,0xE2,0xE3,0xCF,0xD3,0x0A]));
+  const n=2+imgs.length*3,W=595.28,H=841.89;const obj=(k,fn)=>{off[k]=len;push(k+' 0 obj\n');fn();push('\nendobj\n');};
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>push('<< /Type /Pages /Kids ['+imgs.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] /Count '+imgs.length+' >>'));
+  imgs.forEach((im,i)=>{const p=3+i*3;
+    obj(p,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${p+1} 0 R >> >> /Contents ${p+2} 0 R >>`));
+    obj(p+1,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n`);push(im.data);push('\nendstream');});
+    const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;obj(p+2,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));});
+  const x=len;let xr='xref\n0 '+(n+1)+'\n0000000000 65535 f \n';for(let k=1;k<=n;k++)xr+=String(off[k]).padStart(10,'0')+' 00000 n \n';
+  push(xr+'trailer\n<< /Size '+(n+1)+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+function canvasJpeg(cv){return new Promise((res,rej)=>{cv.toBlob(b=>{if(!b)return rej(new Error('toBlob failed'));b.arrayBuffer().then(a=>res({data:new Uint8Array(a),w:cv.width,h:cv.height}));},'image/jpeg',0.9);});}
+function showPdf(blob,name,note){
+  const url=URL.createObjectURL(blob);
+  modal(`<h3>PDF 已產生</h3><p style="margin:0;line-height:1.7"><b>${esc(name)}</b><br>${note||''}<br><span style="color:#666;font-size:13px">在 LINE 裡打不開時，請按右上角選「用預設瀏覽器開啟」。</span></p>
+    <div class="row right"><button class="btn line" type="button" data-close>關閉</button><a class="btn line" href="${url}" download="${esc(name)}">下載</a><a class="btn primary" href="${url}" target="_blank" rel="noopener">開啟</a></div>`);
+}
+async function printContract(){
+  if(typeof html2canvas!=='function'){toast('PDF 元件載入失敗，請確認網路連線後重新整理頁面',5000);return;}
+  busy('正在產生列印 PDF…');
+  try{
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    makeWatermark();const imgs=[],host=$('#render');
+    for(const copy of ['第一聯　公司留底聯','第二聯　賣方留底聯']){host.innerHTML=pageHtml(copy);const pg=host.firstElementChild;paint(pg);
+      const cv=await html2canvas(pg,{scale:2,backgroundColor:'#ffffff',logging:false});imgs.push(await canvasJpeg(cv));}
+    host.innerHTML='';busy(false);
+    showPdf(jpegPdf(imgs),`採購合約_${PUR['合約編號']}_${PUR['車牌']}_${PUR['賣方姓名']}_列印版.pdf`,'共 2 頁（第一聯、第二聯各 1 頁）。A4、實際大小列印，賣方簽名或蓋章、公司蓋章後，第一聯拍照上傳。');
+  }catch(e){busy(false);$('#render').innerHTML='';toast('產生 PDF 失敗：'+(e&&e.message||e),5000);}
+}
+
+/* ---------- 照片 ---------- */
+function shrink(file,max){return new Promise((res,rej)=>{const rd=new FileReader();rd.onerror=rej;rd.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('圖片讀取失敗'));img.onload=()=>{
+  const k=Math.min(1,(max||1600)/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.82));};img.src=rd.result;};rd.readAsDataURL(file);});}
+function showPhotos(){['lic','idf','idb'].forEach(k=>{const b=$('#ph_'+k);b.querySelectorAll('img,.x').forEach(x=>x.remove());if(IMG[k]){b.insertAdjacentHTML('beforeend',`<img src="${IMG[k]}" alt="">${editing?`<button type="button" class="x" data-rmimg="${k}" aria-label="移除">✕</button>`:''}`);}});}
+document.addEventListener('change',async e=>{
+  const k=e.target.dataset&&e.target.dataset.img;if(!k||!e.target.files[0])return;
+  try{const u=await shrink(e.target.files[0],1600);IMG[k]=u;IMGNEW[k]=u;showPhotos();save();}catch(x){toast(x.message);}e.target.value='';
+});
+$('#bOcr').onclick=async()=>{
+  const imgs=['lic','idf','idb'].filter(k=>IMG[k]).map(k=>({kind:k,data:IMG[k]}));
+  if(!imgs.length){toast('請先拍行照或身分證');return;}
+  const b=$('#bOcr');b.disabled=true;b.textContent='AI 讀取中…';
+  try{const r=await api({action:'purOcr',images:imgs});
+    if(!r.ok){toast(r.message,6000);return;}
+    const f=r.fields||{},set=(n,val)=>{if(val==null||val==='')return;setv(n,val);const e=el(n);if(e&&e.classList)e.classList.add('ai-fill');AIF[n]=1;};
+    set('plate',(f.plate||'').toUpperCase());set('plateKind',f.plateKind);set('licOwner',f.owner);set('brand',(f.brand||'').toUpperCase());set('model',f.model);set('mfg',f.mfg);set('cc',(f.cc||'').replace(/\D/g,''));
+    set('fuel',f.fuel);set('bodyEquip',f.bodyEquip);set('vin',(f.vin||'').toUpperCase().replace(/\s/g,''));set('seats',(f.seats||'').replace(/\D/g,''));set('color',f.color);set('inspDate',f.inspDate);set('lastInsp',f.lastInsp);
+    if(IMG.lic&&!f.engineNo){setv('engineNone',true);}else set('engineNo',(f.engineNo||'').toUpperCase());
+    if(f.name){set('sellerName',f.name);if(!v('sellerType'))setv('sellerType','個人');}else if(f.owner&&!v('sellerName'))set('sellerName',f.owner);
+    set('sellerId',(f.idNo||'').toUpperCase());set('sellerBirth',f.birth);set('sellerAddr',f.idAddr||(!v('sellerAddr')?f.licAddr:''));
+    set('idIssue',f.issueDate);set('idPlace',f.issuePlace);if(['換發','補發','初發'].includes(f.issueType))set('idType',f.issueType);
+    sync();save();toast(r.message||'AI 已讀取，請逐欄核對',5000);
+  }catch(e){if(e.message!=='relogin')toast('連線失敗，請再試一次');}
+  finally{b.disabled=false;b.textContent='AI 讀取，自動填入';}
+};
+F.addEventListener('input',e=>{if(e.target.classList)e.target.classList.remove('ai-fill','e','w');if(e.target.hasAttribute('data-money')){const p=e.target.selectionStart,o=e.target.value,n=o.replace(/[^\d]/g,'');e.target.value=n?(+n).toLocaleString('en-US'):'';}sync();save();});
+F.addEventListener('change',e=>{const sg=e.target.closest&&e.target.closest('.seg,.e,.w');if(sg)sg.classList.remove('e','w');e.target.classList&&e.target.classList.remove('e','w');sync();save();});
+
+/* ---------- 鎖定 ---------- */
+function summaryOut(){const a=amounts(),c=v('sellerType')==='公司';return {company:v('company'),sales:v('sales'),price:a.price,deposit:a.one?0:a.dep,seller:v('sellerName'),sellerType:v('sellerType'),
+  sellerId:v('sellerId').toUpperCase(),sellerPhone:v('sellerPhone'),sellerAddr:v('sellerAddr'),plate:v('plate').toUpperCase(),car:[v('brand'),v('model')].filter(Boolean).join(' '),mfg:v('mfg'),
+  balMethod:v('balMethod'),signDate:(v('signDate')||'').replace(/-/g,'/'),transfer:(v('transfer')||'').replace(/-/g,'/')};}
+function fieldsOut(){const o=collect();o.inspNeed=inspJudge().need;if(o.payMode==='one'){o.deposit='0';}return o;}
+$('#bLock').onclick=async()=>{
+  const I=validate();showIssues(I,I.some(x=>x.l==='E')?'請修正以下項目':'請確認以下提醒');
+  if(I.some(x=>x.l==='E')){toast('還有必改的項目');$('#issues').scrollIntoView({behavior:'smooth'});return;}
+  const b=$('#bLock');b.disabled=true;
+  try{
+    let r=await api({action:'purLock',id:KID,fields:fieldsOut(),summary:summaryOut(),images:IMGNEW});
+    if(!r.ok&&r.dup){if(confirm(r.message+'\n\n確定還要再建一份嗎？'))r=await api({action:'purLock',id:KID,fields:fieldsOut(),summary:summaryOut(),images:IMGNEW,force:true});else return;}
+    if(!r.ok){toast(r.message,6000);return;}
+    store.del(draftKey());if(!KID){store.del('yc_pur_draft_new');KID=r.id;history.replaceState(null,'','purchase.html?id='+encodeURIComponent(KID));}
+    IMGNEW={};toast(r.message,5000);await reload();
+  }catch(e){if(e.message!=='relogin')toast('連線失敗，請再試一次');}
+  finally{b.disabled=false;}
+};
+$('#bShowForm').onclick=()=>{showForm=!showForm;applyState();};
+$('#bUnlock').onclick=()=>{editing=true;applyState();toast('可以修改了，改完請再按「檢查內容並鎖定」');};
+$('#bPrint').onclick=printContract;
+$('#bPdf').onclick=async()=>{const b=$('#bPdf');b.disabled=true;try{const r=await api({action:'purPdf',id:KID});if(!r.ok){toast(r.message);return;}
+  const bin=atob(r.data.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);showPdf(new Blob([u],{type:'application/pdf'}),r.name,'');}
+  catch(e){if(e.message!=='relogin')toast('連線失敗');}finally{b.disabled=false;}};
+
+/* ---------- 已簽約（上傳第一聯）---------- */
+let signFiles=[],depProofs=[];
+function photosPdf(imgs){
+  const enc=new TextEncoder(),parts=[],off=[];let len=0;const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length;};
+  const obj=(k,fn)=>{off[k]=len;push(k+' 0 obj\n');fn();push('\nendobj\n');};const n=2+imgs.length*3;push('%PDF-1.4\n');
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>push('<< /Type /Pages /Kids ['+imgs.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] /Count '+imgs.length+' >>'));
+  imgs.forEach((im,i)=>{const p=3+i*3,W=595.28,H=+(W*im.h/im.w).toFixed(2);
+    obj(p,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${p+1} 0 R >> >> /Contents ${p+2} 0 R >>`));
+    obj(p+1,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n`);push(im.data);push('\nendstream');});
+    const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;obj(p+2,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));});
+  const x=len;let xr='xref\n0 '+(n+1)+'\n0000000000 65535 f \n';for(let k=1;k<=n;k++)xr+=String(off[k]).padStart(10,'0')+' 00000 n \n';
+  push(xr+'trailer\n<< /Size '+(n+1)+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n');return new Blob(parts,{type:'application/pdf'});
+}
+function photoJpeg(file){return new Promise((res,rej)=>{const rd=new FileReader();rd.onerror=rej;rd.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('圖片讀取失敗'));img.onload=()=>{
+  const k=Math.min(1,2000/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);
+  cv.toBlob(b=>b?b.arrayBuffer().then(a=>res({data:new Uint8Array(a),w:cv.width,h:cv.height})):rej(new Error('圖片轉檔失敗')),'image/jpeg',0.85);};img.src=rd.result;};rd.readAsDataURL(file);});}
+const blobUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b);});
+async function signedPdf(){const pdfs=signFiles.filter(f=>f.type==='application/pdf'),imgs=signFiles.filter(f=>f.type!=='application/pdf');
+  if(pdfs.length&&(pdfs.length>1||imgs.length))throw new Error('PDF 檔請只選一個，不要跟照片混在一起');
+  if(pdfs.length)return blobUrl(pdfs[0]);const pages=[];for(const f of imgs)pages.push(await photoJpeg(f));
+  return (await blobUrl(photosPdf(pages))).replace(/^data:[^;]*;/,'data:application/pdf;');}
+$('#bSigned').onclick=()=>{
+  signFiles=[];depProofs=[];const d=PUR.data||{},dep=+PUR['定金']||0;
+  modal(`<h3>已簽約・${esc(PUR['合約編號'])}</h3>
+    <div class="sum" style="margin:0">${esc(PUR['車款'])} ${esc(PUR['車牌'])}・賣方 ${esc(PUR['賣方姓名'])}・成交價 <b>${money(+PUR['成交價'])}</b></div>
+    <label class="f">實際簽約日<input type="date" id="s-date" value="${esc((PUR['簽約日']||todayIso()).replace(/\//g,'-'))}"></label>
+    ${dep?`<div><b>定金 ${money(dep)} 元已付給賣方</b>（依合約：${esc(d.depMethod||'現金')}）<div class="seg" style="margin-top:6px"><label><input type="radio" name="s-dm" value="現金" ${d.depMethod!=='匯款'?'checked':''}>現金</label><label><input type="radio" name="s-dm" value="匯款" ${d.depMethod==='匯款'?'checked':''}>匯款</label></div>
+      <label class="drop" style="margin-top:6px">匯款證明（匯款才要）<input type="file" accept="image/*" multiple id="s-proof"></label><div class="thumbs" id="s-pt"></div></div>`:'<div class="hint">定金 0（現場一次付清），尾款請在下方「付款」申請。</div>'}
+    <label class="drop">📷 拍照或選檔：賣方簽好、公司蓋好章的<b>第一聯</b>（也可以選掃描好的 PDF）<input type="file" accept="image/*,application/pdf" multiple id="s-file"></label>
+    <div id="s-list" class="hint">還沒選檔案</div>
+    <div class="row right"><button class="btn line" type="button" data-close>取消</button><button class="btn primary" type="button" id="s-go">確認已簽約</button></div>`);
+};
+
+/* ---------- 鎖定後：車換車／過戶檢核／付款 ---------- */
+const N=x=>Number(String(x==null?'':x).replace(/[,\s]/g,''))||0;
+const PST={待核准:'wait',已核准:'wait',已付款:'ok',已抵付:'ok',作廢:'gray'};
+function renderTrade(){
+  const s=$('#secTrade'),swap=PUR&&(PUR['尾款付款方式']==='抵付車款'||PUR['抵付合約ID']);
+  if(!swap||PUR['狀態']==='作廢'){s.hidden=true;return;}s.hidden=false;
+  const b=INIT.bound,used=(PUR.pays||[]).some(p=>p.method==='舊車抵價'&&p.state==='已抵付'),applied=(PUR.pays||[]).some(p=>p.kind==='尾款'&&p.state!=='作廢');
+  const opts=(INIT.sales||[]).slice().sort((x,y)=>(y.buyer===PUR['賣方姓名'])-(x.buyer===PUR['賣方姓名']));
+  s.innerHTML=`<h2>車換車（尾款抵付車款）</h2>
+    ${b?`<div class="sum" style="margin:0">已綁定銷售合約 <b>${esc(b.no)}</b>：${esc(b.car)}・買方 ${esc(b.buyer)}・車價 ${money(b.price)}<br>舊車抵價 <b>${money(PUR.money.pay)}</b> 元${used?'，<b style="color:var(--ok)">已記入銷售合約繳款單</b>':'，Yvonne 核准後，到該銷售合約的「繳款單」選付款方式「舊車抵價」記入。'}</div>`
+      :`<p class="hint" style="margin-top:0">狀態：<span class="pill wait">待綁定</span>　綁定客人購買的銷售合約後，才能申請尾款（抵付）。</p>
+      <div class="row"><select id="t-sale" style="flex:1;min-width:200px;padding:8px;border-radius:7px;border:1px solid #cfd4db;font-size:16px"><option value="">選擇銷售合約</option>${opts.map(k=>`<option value="${esc(k.id)}">${esc(k.no)}　${esc(k.buyer)}　${esc(k.car)} ${esc(k.plate)}${k.buyer===PUR['賣方姓名']?'（同一位客人）':''}</option>`).join('')}</select><button class="btn primary" type="button" id="t-bind">綁定</button></div>`}
+    ${!used&&['待簽約','已簽約'].includes(PUR['狀態'])?`<div class="row" style="margin-top:10px"><span class="hint" style="flex:1">客人最後沒有跟我們買車？依合約改以匯款或現金支付：</span>${applied?'<span class="hint">（要先作廢尾款申請）</span>':'<button class="btn line small" type="button" data-unbind="匯款">改為匯款</button><button class="btn line small" type="button" data-unbind="現金">改為現金</button>'}</div>`:''}`;
+}
+let chkUploads=[],chkFiles=null;
+function renderCheck(){
+  const s=$('#secCheck');if(!PUR||PUR['狀態']==='作廢'){s.hidden=true;return;}s.hidden=false;
+  const c=PUR.check||{},d=PUR.data||{},done=!!PUR['檢核人'],can=INIT.checker,applied=(PUR.pays||[]).some(p=>p.kind==='尾款'&&p.state!=='作廢');
+  const lock=done||applied||!['待簽約','已簽約'].includes(PUR['狀態']);
+  const rows=INIT.items.map(([k,n,u])=>{const want=N(d[k+'Count']),got=c.got&&c.got[k]!==''&&c.got[k]!=null?c.got[k]:'';return `<tr><td>${n}</td><td class="n">${want} ${u}</td><td class="n"><input type="number" min="0" data-got="${k}" value="${esc(got)}" ${lock||!want?'disabled':''}> ${u}</td><td class="n">${money(N(d[k+'Amt']))}</td></tr>`;}).join('');
+  const m=PUR.money;
+  s.innerHTML=`<h2>過戶檢核 ${done?`<span class="pill ok">${esc(PUR['檢核人'])} 已確認 ${esc(String(PUR['檢核時間']).slice(5,16))}</span>`:'<span class="pill wait">待檢核</span>'}</h2>
+    <p class="hint" style="margin-top:0">業務上傳資料、填實收數量；${esc((INIT.checkerName||'Bella'))}逐項打勾確認。檢核沒完成，尾款不能申請。${PUR['狀態']==='待簽約'&&(PUR.data||{}).payMode==='one'?'<b>現場一次付清：請在付款前完成檢核。</b>':''}</p>
+    <table class="t"><thead><tr><th>項目</th><th class="n">合約</th><th class="n">實收</th><th class="n">每項扣款</th></tr></thead><tbody>${rows}</tbody></table>
+    <label class="chk"><input type="checkbox" id="c-hold" ${c.hold?'checked':''} ${lock?'disabled':''}><span>短少的東西客人之後會補交：短少金額<b>先保留不付</b>（交齊再付，交不出來轉為扣款）</span></label>
+    <div class="sum" id="c-sum"></div>
+    <h3>逐項確認${can?'':'（由 Bella 打勾）'}</h3>
+    ${PUR.req.map(([k,n])=>`<label class="chk"><input type="checkbox" data-item="${k}" ${c.items&&c.items[k]?'checked':''} ${!can||lock?'disabled':''}><span>${esc(n)}</span></label>`).join('')}
+    ${d.sellerType!=='公司'?`<p class="hint">賣方身分證：發證日期 ${esc(d.idIssue||'—')}・${esc(d.idPlace||'—')}・${esc(d.idType||'—')}（內政部「國民身分證領補換資料查詢」）</p>`:''}
+    <h3>附件（身分證影本、領補換查詢截圖、清償證明、401 表等）</h3>
+    <div class="thumbs" id="c-files">${(c.files||[]).length?(chkFiles?chkFiles.map(x=>`<div><img src="${x.data}" alt="附件">${lock?'':`<button type="button" data-rmfile="${x.id}">✕</button>`}</div>`).join(''):'<span class="hint">讀取中…</span>'):''}</div>
+    <div class="thumbs" id="c-new"></div>
+    ${lock?'':`<label class="drop" style="margin-top:6px">📷 拍照或選擇圖片<input type="file" accept="image/*" multiple id="c-up"></label>`}
+    <label class="f" style="margin-top:8px">備註<input id="c-note" value="${esc(c.note||'')}" ${lock?'disabled':''}></label>
+    <div class="row right" style="margin-top:10px">
+      ${!lock?'<button class="btn line" type="button" id="c-save">儲存</button>':''}
+      ${can&&!lock?'<button class="btn primary" type="button" id="c-done">確認檢核完成</button>':''}
+      ${can&&done&&!applied&&['待簽約','已簽約'].includes(PUR['狀態'])?'<button class="btn line" type="button" id="c-undo">取消確認（要修改）</button>':''}</div>`;
+  chkSum();renderNewUploads();
+  if((c.files||[]).length&&!chkFiles)api({action:'purFiles',id:KID}).then(r=>{if(r.ok){chkFiles=r.files;renderCheck();}}).catch(()=>{});
+}
+function chkGot(){const o={};$$('[data-got]').forEach(i=>o[i.dataset.got]=i.value===''?'':+i.value);return o;}
+function chkSum(){
+  const d=PUR.data||{},got=chkGot();let short=0;const L=[];
+  INIT.items.forEach(([k,n,u])=>{const want=N(d[k+'Count']),g=got[k]===''||got[k]==null?want:+got[k];if(g<want){const a=(want-g)*N(d[k+'Amt']);short+=a;L.push(`${n} 短少 ${want-g} ${u}（${money(a)}）`);}});
+  const bal=(+PUR['成交價']||0)-(+PUR['定金']||0),hold=$('#c-hold')&&$('#c-hold').checked;
+  $('#c-sum').innerHTML=short?`${L.join('、')}<br>尾款 ${money(bal)} − ${hold?'保留':'扣款'} ${money(short)} = <b>實付尾款 ${money(bal-short)}</b>${hold?'（保留款 '+money(short)+' 等補交再付）':''}`:`證件鑰匙齊全，尾款 <b>${money(bal)}</b>`;
+}
+function renderNewUploads(){const b=$('#c-new');if(b)b.innerHTML=chkUploads.map((u,i)=>`<div><img src="${u}" alt="新附件"><button type="button" data-rmup="${i}">✕</button></div>`).join('');}
+function checkPayload(done){const items={};$$('[data-item]').forEach(i=>items[i.dataset.item]=i.checked);
+  const keep=chkFiles?chkFiles.map(x=>x.id):((PUR.check||{}).files||[]);
+  return {action:'purCheck',id:KID,check:{got:chkGot(),items,hold:$('#c-hold').checked,note:$('#c-note').value.trim(),keep,done},uploads:chkUploads};}
+
+function renderPay(){
+  const s=$('#secPay');if(!PUR||PUR['狀態']==='作廢'){s.hidden=true;return;}s.hidden=false;
+  const m=PUR.money,pays=PUR.pays||[],me=INIT.me,c=PUR.check||{};
+  const tail=pays.find(p=>p.kind==='尾款'&&p.state!=='作廢'),hp=pays.find(p=>p.kind==='保留款'&&p.state!=='作廢');
+  const canApply=['待簽約','已簽約'].includes(PUR['狀態'])&&(me.canAll||PUR['業務']===me.en||PUR['建立人']===me.en);
+  const row=p=>{const acts=[];
+    if(p.state==='待核准'&&INIT.approver)acts.push(`<button class="btn primary small" data-pact="approve" data-pid="${p.id}">核准</button>`);
+    if(p.state==='已核准'&&p.method!=='舊車抵價'&&(me.isOffice||me.isBoss||INIT.approver))acts.push(`<button class="btn primary small" data-paid="${p.id}">登記已付款</button>`);
+    if(['待核准','已核准'].includes(p.state)&&(me.canAll||(p.applyBy===me.en&&p.state==='待核准')))acts.push(`<button class="btn danger small" data-pact="void" data-pid="${p.id}">作廢</button>`);
+    if(p.proofCount)acts.push(`<button class="btn line small" data-proof="${p.id}">憑證 ${p.proofCount}</button>`);
+    return `<tr><td>${esc(p.kind)}</td><td>${esc(p.method)}${p.acct?`<div class="hint">${esc(p.acct.bank)} ${esc(p.acct.no)}・${esc(p.acct.holder)}${p.third?'（第三人，已附授權書）':''}</div>`:''}${p.saleReceipt?`<div class="hint">繳款單 ${esc(p.saleReceipt)}</div>`:''}</td><td class="n">${money(p.amount)}</td><td><span class="pill ${PST[p.state]||''}">${esc(p.state)}</span><div class="hint">${esc(p.applyBy)} ${esc(String(p.applyAt||'').slice(5,16))}${p.approveBy?'・核准 '+esc(p.approveBy):''}${p.paidBy?'・付款 '+esc(p.paidBy):''}</div></td><td><div class="row">${acts.join('')}</div></td></tr>`;};
+  s.innerHTML=`<h2>付款（我們付給賣方）</h2>
+    <div class="sum" style="margin:0">成交價 <b>${money(m.price)}</b>・定金 ${money(m.dep)}・尾款 ${money(m.bal)}${m.short?`・短少${m.hold?'保留':'扣款'} ${money(m.short)}`:''}・<b>應付尾款 ${money(m.pay)}</b>${PUR['尾款付款方式']?'（'+esc(PUR['尾款付款方式'])+'）':''}</div>
+    <table class="t" style="margin-top:8px"><thead><tr><th>款項</th><th>方式</th><th class="n">金額</th><th>狀態</th><th></th></tr></thead><tbody>${pays.map(row).join('')||'<tr><td colspan="5" class="hint">還沒有付款紀錄</td></tr>'}</tbody></table>
+    <div class="row right" style="margin-top:10px">
+      ${!tail&&canApply?(PUR['檢核人']?`<button class="btn primary" type="button" id="p-apply">申請尾款 ${money(m.pay)}</button>`:'<span class="hint">過戶檢核完成後才能申請尾款</span>'):''}
+      ${m.hold&&!c.holdDone&&!hp&&tail?`<button class="btn line" type="button" id="p-hold">客人補交了：申請保留款 ${money(m.short)}</button>${me.canAll?'<button class="btn danger" type="button" id="p-holdcut">交不出來：轉為扣款</button>':''}`:''}
+      ${c.holdDone?`<span class="hint">保留款已${esc(c.holdDone)}</span>`:''}</div>
+    <p class="hint">流程：申請 → ${esc(INIT.approverEn)} 核准 → 付款後登記已付款（匯款要附證明）。抵付車款不用付現，核准後記入銷售合約繳款單。</p>`;
+}
+function applyModal(kind){
+  const m=PUR.money,swap=kind==='尾款'&&PUR['尾款付款方式']==='抵付車款',amt=kind==='尾款'?m.pay:m.short,def=PUR['尾款付款方式']==='現金'?'現金':'匯款';
+  modal(`<h3>申請${kind}・${esc(PUR['合約編號'])}</h3>
+    <div class="sum" style="margin:0">應付 <b>${money(amt)}</b> 元${kind==='尾款'&&m.short?`（尾款 ${money(m.bal)} − 短少 ${money(m.short)}）`:''}</div>
+    ${swap?`<p style="margin:0">付款方式：<b>舊車抵價</b>（銷售合約 ${esc((INIT.bound||{}).no||'')}）</p>`:`
+    <div class="seg"><label><input type="radio" name="a-m" value="匯款" ${def==='匯款'?'checked':''}>匯款</label><label><input type="radio" name="a-m" value="現金" ${def==='現金'?'checked':''}>現金</label></div>
+    <div class="grid" id="a-acct"><label class="f">銀行<input id="a-bank"></label><label class="f">分行<input id="a-br"></label><label class="f">帳號<input id="a-no" inputmode="numeric"></label><label class="f">戶名<input id="a-holder" value="${esc(PUR['賣方姓名'])}"></label></div>
+    <div id="a-third" class="sum w" hidden>戶名和賣方不同：請上傳<b>第三人支付授權書</b><label class="drop" style="margin-top:6px">上傳授權書<input type="file" accept="image/*" id="a-auth"></label><div class="thumbs" id="a-at"></div></div>`}
+    <label class="f">備註（選填）<input id="a-note"></label>
+    <div class="row right"><button class="btn line" type="button" data-close>取消</button><button class="btn primary" type="button" id="a-go" data-kind="${kind}">送出申請</button></div>`);
+  applyAuth=[];
+}
+let applyAuth=[],paidProofs=[];
+
+/* ---------- 監理站書表 ---------- */
+const KINDS=[['小自','自用小客'],['小營','營業小客'],['大自','自用大客'],['大營','營業大客'],['重機','重型'],['輕機','輕型'],['自拖','自用拖'],['營拖','營業拖'],['租賃','租賃']];
+const XFER_COL={小自:369,小營:390,大自:410,大營:430,重機:451,輕機:471,自拖:492,營拖:512,租賃:532};
+const CHG_COL={小自:122,小營:158,大自:193,大營:229,重機:259,輕機:335,自拖:370,營拖:406,租賃:441};
+function plateKindKey(s){s=String(s||'');if(/租賃/.test(s))return '租賃';for(const [k,w] of KINDS)if(s.includes(w))return k;if(/小客|小貨|自用/.test(s))return '小自';return '';}
+function splitAddr(a){
+  a=String(a||'').replace(/\s/g,'').replace(/^臺/,'台');const zip=(a.match(/^(\d{3,6})/)||[])[1]||'';a=a.replace(/^\d+/,'');
+  const m=a.match(/^(.{2,3}?[縣市])(.{1,3}?[鄉鎮市區])?(.{1,4}?[村里])?(\d+鄰)?(.+?(?:路|街|大道))?([一二三四五六七八九十\d]+段)?(\d+巷)?(\d+弄)?(\d+(?:之\d+)?號)?(?:(\d+)樓)?(?:之(\d+))?/);
+  if(!m)return {zip,raw:a};const st=x=>(x||'').replace(/[縣市鄉鎮區村里鄰段巷弄號]$/,'');
+  return {zip,city:st(m[1]),dist:st(m[2]),vil:st(m[3]),lin:st(m[4]),road:(m[5]||'').replace(/(路|街)$/,''),sec:st(m[6]),lane:st(m[7]),alley:st(m[8]),no:st(m[9]),floor:m[10]||'',room:m[11]||'',raw:a};
+}
+const formImgs={};
+function loadImg(src){return new Promise((res,rej)=>{if(formImgs[src])return res(formImgs[src]);const i=new Image();i.onload=()=>{formImgs[src]=i;res(i);};i.onerror=()=>rej(new Error('書表底圖讀取失敗：'+src));i.src=src;});}
+async function formPage(src,draw){
+  const im=await loadImg(src),cv=document.createElement('canvas');cv.width=1240;cv.height=1754;const x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
+  const S=cv.width/595.28;x.fillStyle='#1433a0';x.textBaseline='top';
+  const put=(px,top,t,pt)=>{if(!t)return;x.font=`500 ${Math.round((pt||10.5)*S)}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;x.fillText(String(t),px*S,(top-1.5)*S);};
+  draw(put);return canvasJpeg(cv);
+}
+async function exportForms(which,btn){
+  const d=PUR.data||{},c=INIT.company||{},kk=plateKindKey(d.plateKind),owner=d.licOwner||PUR['賣方姓名'],ph=String(d.sellerPhone||PUR['賣方電話']||''),mob=/^09/.test(ph.replace(/\D/g,''));
+  const pages=[];busy('產生書表中…');
+  try{
+    if(which.includes('xfer')){
+      const A=splitAddr(c.addr);
+      const pg=await formPage('forms/transfer.png',put=>{
+        put(100,104,PUR['車牌']);if(kk)put(XFER_COL[kk]+5,126,'✓',11);
+        put(112,154,c.name);put(122,195,c.tax);if(c.email)put(382,178,c.email,9);put(345,195,c.phone);put(94,234,A.zip,10);
+        if(A.city){put(200,229,A.city,10);put(250,229,A.dist,10);put(314,229,A.vil,10);put(362,229,A.lin,10);put(399,229,A.road,10);
+          put(448,220,A.sec,9);put(448,235,A.lane,9);put(488,220,A.alley,9);put(484,235,A.no,9);put(548,220,A.floor,9);put(545,235,A.room,9);}
+        else put(190,229,A.raw,9);
+        put(112,267,PUR['賣方姓名']);put(122,339,PUR['賣方證號']);if(mob)put(438,339,ph,9.5);
+      });
+      pages.push(pg,pg);
+    }
+    if(which.includes('chg')){
+      pages.push(await formPage('forms/change.png',put=>{
+        if(kk)put(CHG_COL[kk]+5,115,'✓',11);put(118,137,PUR['車牌']);put(118,157,owner);
+        if(ph&&!mob)put(368,198,ph,9.5);if(mob)put(372,215,ph,9.5);
+      }));
+    }
+    busy(false);
+    showPdf(jpegPdf(pages),`監理站書表_${PUR['車牌']}_${owner}.pdf`,(which.includes('xfer')?'過戶登記書一式兩份（2 頁）':'')+(which.length>1?'＋':'')+(which.includes('chg')?'異動登記書 1 頁':'')+'。A4、實際大小列印。代辦人、申請項目留白，由代辦自己填。個人車主可以簽名代替蓋章。');
+  }catch(e){busy(false);toast(e.message||'產生失敗',5000);}
+}
+$('#bForms').onclick=()=>{
+  modal(`<h3>監理站書表</h3><p class="hint" style="margin:0">勾要印的表，資料會直接印在監理站原本的表格上。</p>
+    <label class="chk"><input type="checkbox" id="fm-x" checked><span>汽（機）車過戶登記書（一式兩份，印兩張）<br><span class="hint">新車主＝${esc((INIT.company||{}).name||'')}；原車主＝${esc(PUR['賣方姓名'])}</span></span></label>
+    <label class="chk"><input type="checkbox" id="fm-c"><span>汽（機）車各項異動登記書<br><span class="hint">只帶入車主基本資料，申請項目由代辦勾</span></span></label>
+    <div class="row right"><button class="btn line" type="button" data-close>取消</button><button class="btn primary" type="button" id="fm-go">產生 PDF</button></div>`);
+};
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',async e=>{
+  if(e.target.id==='ov'){closeModal();return;}
+  const t=e.target.closest('button');if(!t)return;const ds=t.dataset;
+  if('close' in ds){closeModal();return;}
+  if(ds.rmimg){if(!editing)return;delete IMG[ds.rmimg];IMGNEW[ds.rmimg]='';showPhotos();save();e.preventDefault();return;}
+  if(t.id==='fm-go'){const w=[];if($('#fm-x').checked)w.push('xfer');if($('#fm-c').checked)w.push('chg');if(!w.length){toast('請至少勾一張');return;}closeModal();exportForms(w,t);return;}
+  if(t.id==='s-go'){
+    if(!signFiles.length){toast('請先拍照或選擇簽好的第一聯');return;}
+    const dm=(document.querySelector('[name="s-dm"]:checked')||{}).value||'現金';
+    if(+PUR['定金']&&dm==='匯款'&&!depProofs.length){toast('定金用匯款付，請上傳匯款證明');return;}
+    t.disabled=true;t.textContent='整理檔案中…';let pdf;
+    try{pdf=await signedPdf();}catch(x){toast(x.message||'檔案讀取失敗');t.disabled=false;t.textContent='確認已簽約';return;}
+    t.disabled=false;t.textContent='確認已簽約';
+    await act({action:'purSigned',id:KID,pdf,signDate:($('#s-date').value||'').replace(/-/g,'/'),depMethod:dm,proofs:depProofs},t);return;}
+  if(t.id==='t-bind'){const sale=$('#t-sale').value;if(!sale){toast('請選擇銷售合約');return;}await act({action:'purBind',id:KID,sale},t);return;}
+  if(ds.unbind){if(!confirm(`確定改為${ds.unbind}付款？（客人沒有跟我們買車，依合約抵付條文改以${ds.unbind}支付）`))return;await act({action:'purUnbind',id:KID,method:ds.unbind},t);return;}
+  if(ds.rmfile){chkFiles=chkFiles.filter(x=>x.id!==ds.rmfile);renderCheck();return;}
+  if(ds.rmup!==undefined){chkUploads.splice(+ds.rmup,1);renderNewUploads();return;}
+  if(t.id==='c-save'||t.id==='c-done'||t.id==='c-undo'){
+    const done=t.id==='c-done';
+    if(done&&$$('[data-item]').some(i=>!i.checked)){toast('還有項目沒打勾');return;}
+    const p=checkPayload(done);if(t.id==='c-undo'){p.check.items=(PUR.check||{}).items||{};p.check.got=(PUR.check||{}).got||{};p.check.hold=!!(PUR.check||{}).hold;p.check.note=(PUR.check||{}).note||'';}
+    const r=await act(p,t);if(r&&r.ok){chkUploads=[];chkFiles=null;}return;}
+  if(t.id==='p-apply'){applyModal('尾款');return;}
+  if(t.id==='p-hold'){applyModal('保留款');return;}
+  if(t.id==='p-holdcut'){if(!confirm('客人交不出來，保留款轉為扣款，不再支付？'))return;await act({action:'purHold',id:KID},t);return;}
+  if(t.id==='a-go'){
+    const kind=ds.kind,swap=kind==='尾款'&&PUR['尾款付款方式']==='抵付車款',m=(document.querySelector('[name="a-m"]:checked')||{}).value;
+    const p={action:'purPayApply',id:KID,kind,method:swap?'':m,note:$('#a-note').value.trim()};
+    if(!swap&&m==='匯款'){Object.assign(p,{bank:$('#a-bank').value.trim(),branch:$('#a-br').value.trim(),acctNo:$('#a-no').value.trim(),holder:$('#a-holder').value.trim(),auth:applyAuth});
+      if(!p.bank||!p.acctNo||!p.holder){toast('請填賣方的銀行、帳號和戶名');return;}
+      if(p.holder!==PUR['賣方姓名']&&!applyAuth.length){toast('戶名和賣方不同，請上傳第三人支付授權書');return;}}
+    await act(p,t);return;}
+  if(ds.pact){const reason=ds.pact==='void'?prompt('作廢原因（必填）'):'';if(ds.pact==='void'&&!reason)return;await act({action:'purPayAct',id:KID,pay:ds.pid,op:ds.pact,reason},t);return;}
+  if(ds.paid){const p=PUR.pays.find(x=>x.id===ds.paid);paidProofs=[];
+    modal(`<h3>登記已付款・${esc(p.kind)} ${money(p.amount)}</h3><div class="sum" style="margin:0">${esc(p.method)}${p.acct?`：${esc(p.acct.bank)} ${esc(p.acct.branch||'')} ${esc(p.acct.no)}・戶名 ${esc(p.acct.holder)}`:''}</div>
+      <label class="f">付款日<input type="date" id="pd-date" value="${todayIso()}"></label>
+      <label class="drop">${p.method==='匯款'?'匯款證明（必附）':'簽收單（選填）'}<input type="file" accept="image/*" multiple id="pd-proof"></label><div class="thumbs" id="pd-t"></div>
+      <div class="row right"><button class="btn line" type="button" data-close>取消</button><button class="btn primary" type="button" id="pd-go" data-pid="${p.id}">確認已付款</button></div>`);return;}
+  if(t.id==='pd-go'){await act({action:'purPayAct',id:KID,pay:ds.pid,op:'paid',date:($('#pd-date').value||'').replace(/-/g,'/'),proofs:paidProofs},t);return;}
+  if(ds.proof){const r=await api({action:'purFiles',id:KID,pay:ds.proof});if(r.ok)modal(`<h3>付款憑證</h3><div class="thumbs">${r.images.map(u=>`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="憑證" style="width:140px;height:140px"></a>`).join('')}</div><div class="row right"><button class="btn line" type="button" data-close>關閉</button></div>`);return;}
+});
+document.addEventListener('change',async e=>{
+  const id=e.target.id,files=Array.from(e.target.files||[]);
+  if(id==='s-file'){signFiles=signFiles.concat(files);e.target.value='';$('#s-list').textContent=signFiles.length?signFiles.map((f,i)=>`第 ${i+1} 頁・${f.name}`).join('、'):'還沒選檔案';return;}
+  const add=async(arr,box,max)=>{for(const f of files.slice(0,max-arr.length))arr.push(await shrink(f,1600));e.target.value='';$(box).innerHTML=arr.map(u=>`<div><img src="${u}" alt=""></div>`).join('');};
+  if(id==='s-proof'){await add(depProofs,'#s-pt',3);return;}
+  if(id==='a-auth'){await add(applyAuth,'#a-at',2);return;}
+  if(id==='pd-proof'){await add(paidProofs,'#pd-t',4);return;}
+  if(id==='c-up'){for(const f of files.slice(0,8-chkUploads.length))chkUploads.push(await shrink(f,1600));e.target.value='';renderNewUploads();return;}
+});
+document.addEventListener('input',e=>{
+  if(e.target.matches('[data-got],#c-hold'))chkSum();
+  if(e.target.id==='a-holder'){$('#a-third').hidden=e.target.value.trim()===PUR['賣方姓名'];}
+  if(e.target.name==='a-m'){$('#a-acct').hidden=e.target.value!=='匯款';$('#a-third').hidden=e.target.value!=='匯款'||$('#a-holder').value.trim()===PUR['賣方姓名'];}
+});
+document.addEventListener('change',e=>{if(e.target.id==='c-hold')chkSum();if(e.target.name==='a-m'){$('#a-acct').hidden=e.target.value!=='匯款';$('#a-third').hidden=e.target.value!=='匯款'||$('#a-holder').value.trim()===PUR['賣方姓名'];}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+/* ---------- 狀態 ---------- */
+const STC={待簽約:'wait',已簽約:'ok',已付清:'ok',作廢:'gray'};
+function applyState(){
+  const locked=!!PUR&&!editing,st=PUR?PUR['狀態']:'';
+  $$('.lockable input,.lockable select,.lockable textarea,#F input,#F select').forEach(x=>{if(x.name!=='balance')x.disabled=locked;});
+  $('#bOcr').disabled=locked;$$('.ph input').forEach(x=>x.disabled=locked);
+  const pill=$('#stPill');pill.hidden=!st;pill.textContent=st;pill.className='pill '+(STC[st]||'');
+  $('#ttl').textContent=PUR?`採購合約 ${PUR['合約編號']}`:'新增採購合約';
+  const paid=PUR&&(PUR.pays||[]).some(p=>p.kind!=='定金'&&p.state!=='作廢');
+  $('#bLock').hidden=!!PUR&&!editing;$('#bLock').textContent=PUR?'檢查並重新鎖定':'檢查內容並鎖定';
+  $('#bUnlock').hidden=!(PUR&&st==='待簽約'&&!editing&&!paid);
+  $('#bPrint').hidden=!(PUR&&!editing&&st==='待簽約');
+  $('#bSigned').hidden=!(PUR&&!editing&&st==='待簽約');
+  $('#bForms').hidden=!(PUR&&!editing&&st!=='作廢');
+  $('#bPdf').hidden=!(PUR&&PUR.hasPdf);
+  ['#secTrade','#secCheck','#secPay'].forEach(s=>{if(!PUR||editing)$(s).hidden=true;});
+  $('#lockedNote').hidden=!locked;if(locked&&!showForm){F.hidden=true;$('#photoCard').hidden=true;$('#bShowForm').textContent='展開填寫內容';}else{F.hidden=false;$('#photoCard').hidden=false;if(locked)$('#bShowForm').textContent='收合';}
+  if(PUR&&!editing){renderTrade();renderCheck();renderPay();}
+  showPhotos();sync();
+}
+async function reload(){
+  const r=await api({action:'purInit',id:KID});
+  if(!r.ok){toast(r.message||'讀取失敗',5000);return;}
+  INIT=r;PUR=r.pur||null;chkFiles=null;
+  if(PUR){editing=false;applyFields(PUR.data);IMG=Object.assign({},r.images||{});}
+  applyState();
+  document.title=PUR?`${PUR['合約編號']} ${PUR['車牌']} 採購合約`:'新增採購合約';
+}
+function setupStatic(){
+  const sel=el('company');sel.innerHTML='<option value="">請選擇</option>'+INIT.companies.map(c=>`<option value="${esc(c['編號'])}">${esc(c['公司名稱'])}</option>`).join('');
+  if(!INIT.me.isSales){$('#salesBox').hidden=false;el('sales').innerHTML='<option value="">請選擇</option><option value="公司">公司</option>'+INIT.staff.filter(s=>s.isSales).map(s=>`<option value="${esc(s.en)}">${esc(s.en)}（${esc(s.name)}）</option>`).join('');}
+}
+function setDefaults(){
+  const t=todayIso();setv('signDate',t);setv('sellerType','個人');setv('payMode','dep');setv('depMethod','現金');setv('depDate',t);setv('taxYear',String(new Date().getFullYear()-1911));
+  if(INIT.companies.length===1)setv('company',INIT.companies[0]['編號']);
+}
+async function main(){
+  if(!LIFF_ID||!API_URL){$('#loading').textContent='合約系統還沒設定 LIFF_ID 和 API_URL';return;}
+  try{
+    await liff.init({liffId:LIFF_ID});
+    if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return;}
+    if(!tokenOk()){relogin();return;}
+    const r=await api({action:'purInit',id:KID});
+    if(!r.ok){$('#loading').innerHTML=esc(r.message||'讀取失敗')+'<br><br><a href="index.html#purs">回採購合約列表</a>';return;}
+    INIT=r;PUR=r.pur||null;setupStatic();
+    if(PUR){editing=false;applyFields(PUR.data);IMG=Object.assign({},r.images||{});}
+    else{const s=store.get(draftKey());if(s){applyFields(s.d);IMGNEW=s.IMG||{};IMG=Object.assign({},IMGNEW);Object.keys(IMG).forEach(k=>{if(!IMG[k])delete IMG[k];});}else setDefaults();}
+    if(!INIT.ai)$('#ocrHint').textContent='AI 讀取還沒設定（需要管理員在 Apps Script 加上 GEMINI_KEY），目前請手動填寫；照片一樣會存到公司雲端。';
+    applyState();
+    document.title=PUR?`${PUR['合約編號']} ${PUR['車牌']} 採購合約`:'新增採購合約';
+    $('#loading').remove();
+  }catch(e){if(e&&e.message==='relogin')return;$('#loading').innerHTML='無法連線：'+esc(e&&e.message||e)+'<br>請關閉頁面重新開啟。';}
+}
+window.__test={validate,inspJudge,splitAddr,cnAmount,collect};
+main();
+})();
+</script>
+</body>
+</html>
