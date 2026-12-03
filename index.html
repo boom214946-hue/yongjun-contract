@@ -296,37 +296,46 @@ function docModal(r) {
 }
 
 // ===== 採購合約（公司向客人收購）=====
-const UST = { 待簽約: 'active', 已簽約: 'ready', 已付清: 'done', 作廢: 'done' };
+const UST = { 待簽約: 'active', 已簽約: 'ready', 已完成: 'done', 作廢: 'done' };
 const purMoney = u => (u.pays || []).filter(p => p.kind !== '定金' && ['已付款', '已抵付'].includes(p.state)).reduce((a, p) => a + Number(p.amount || 0), 0);
 function myPurTodo() {
   const m = D.me;
   return (D.purs || []).filter(u => u['狀態'] !== '作廢' && (
     (D.canPurCheck && !u['檢核人'] && u.check && u.check.by && ['待簽約', '已簽約'].includes(u['狀態'])) ||
     (D.canPayApprove && (u.pays || []).some(p => p.state === '待核准')) ||
-    ((m.isOffice || m.isBoss || D.canPayApprove) && (u.pays || []).some(p => p.state === '已核准' && p.method !== '舊車抵價'))));
+    ((m.isOffice || m.isBoss || D.canPayApprove) && (u.pays || []).some(p => (p.state === '已核准' && p.method !== '舊車抵價') || p.state === '待確認收款')) ||
+    ((u['業務'] === m.en || u['建立人'] === m.en) && ['s1', 's2'].some(k => u.sign && u.sign[k] && u.sign[k].signed && !u.sign[k].confirm))));
 }
 function purNext(u) {
   if (u['狀態'] === '作廢') return '—';
-  const pays = u.pays || [], tail = pays.find(p => p.kind === '尾款' && p.state !== '作廢');
-  if (u['狀態'] === '已付清') return '完成';
-  const pre = [];
-  if (!u['檢核人']) pre.push(u.check && u.check.by ? '待 Bella 確認檢核' : '待過戶檢核');
-  if (u['抵付狀態'] === '待綁定') pre.push('待綁定銷售合約');
-  if (pre.length) return pre.join('・');
-  if (!tail) return '可申請尾款';
-  if (tail.state === '待核准') return '尾款待核准';
-  if (tail.state === '已核准') return tail.method === '舊車抵價' ? '待記入銷售繳款單' : '尾款待付款';
-  if (u['狀態'] === '待簽約') return '待上傳簽約';
-  return '保留款待處理';
+  if (u['狀態'] === '已完成') return '完成';
+  const pays = u.pays || [], live = k => pays.find(p => p.kind === k && p.state !== '作廢'), sg = u.sign || {}, s1 = sg.s1 || {}, s2 = sg.s2 || {};
+  if (u['狀態'] === '待簽約') return !s1.signed ? (u.linkStage === 's1' ? '等賣方線上簽名' : '待賣方簽名') : !s1.confirm ? '待確認本人' : '待完成簽約';
+  const todo = [];
+  if (s2.signed && !s2.confirm) todo.push('牽車簽名待確認本人');
+  const st = (k, words) => { const p = live(k); if (p && words[p.state]) todo.push(words[p.state]); return p; };
+  if (u.hasLoan) {
+    if (!(u.loan && u.loan.amount)) todo.push('待填代償金額');
+    st('客人補款', { 待確認收款: '客人補款待確認' });
+    if (!st('代償', { 待核准: '代償待核准', 已核准: '代償待付款' }) && u.loan && u.loan.amount) todo.push('可申請代償');
+  }
+  if (u['抵付狀態'] === '待綁定') todo.push('待綁定銷售合約');
+  if (!s2.done) todo.push(!s2.fields ? '待牽車' : !s2.signed ? (u.linkStage === 's2' ? '等賣方里程簽名' : '待賣方里程簽名') : s2.confirm ? '待完成牽車確認' : '');
+  if (!u['檢核人']) todo.push(u.check && u.check.by ? '待 Bella 確認檢核' : '待過戶檢核');
+  const tail = st('尾款', { 待核准: '尾款待核准', 已核准: '' });
+  if (tail && tail.state === '已核准') todo.push(tail.method === '舊車抵價' ? '待記入銷售繳款單' : '尾款待付款');
+  st('保留款', { 待核准: '保留款待核准', 已核准: '保留款待付款' });
+  const list = todo.filter(Boolean);
+  return list.length ? list.slice(0, 2).join('・') + (list.length > 2 ? '…' : '') : (u['檢核人'] && !tail ? '可申請尾款' : '款項處理中');
 }
 function renderPurs() {
   const all = (D.purs || []).slice().sort((a, b) => String(b['合約編號']).localeCompare(String(a['合約編號'])));
   const todo = myPurTodo();
   if (!uFilter) uFilter = todo.length ? '待我處理' : '全部';
-  const groups = { 待我處理: u => todo.includes(u), 待簽約: u => u['狀態'] === '待簽約', 已簽約: u => u['狀態'] === '已簽約', 已付清: u => u['狀態'] === '已付清', 車換車: u => !!u['抵付狀態'], 作廢: u => u['狀態'] === '作廢', 全部: () => true };
+  const groups = { 待我處理: u => todo.includes(u), 待簽約: u => u['狀態'] === '待簽約', 已簽約: u => u['狀態'] === '已簽約', 已完成: u => u['狀態'] === '已完成', 車換車: u => !!u['抵付狀態'], 作廢: u => u['狀態'] === '作廢', 全部: () => true };
   const list = all.filter(groups[uFilter]);
   return `
-  <section class="row" style="justify-content:space-between"><div><h2 style="font-size:18px">採購合約</h2><div class="small muted">公司向客人（或公司）收購車輛。流程：拍行照、身分證自動填 → 鎖定印出簽約 → 上傳簽好的第一聯 → Bella 過戶檢核 → 申請尾款 → ${esc(D.payApproverEn || 'Yvonne')} 核准 → 付款。車換車的尾款用「抵付車款」，核准後記入銷售合約繳款單。</div></div>
+  <section class="row" style="justify-content:space-between"><div><h2 style="font-size:18px">採購合約</h2><div class="small muted">公司向客人（或公司）收購車輛，一律線上簽署。流程：拍行照、身分證自動填 → 鎖定 → 賣方簽名（現場平板或傳連結）→ 完成簽約 → 代償（有貸款時）→ 牽車：里程簽名保證 → Bella 過戶檢核 → 尾款 → ${esc(D.payApproverEn || 'Yvonne')} 核准付款。</div></div>
     <a class="btn acc" href="purchase.html">＋ 新增採購合約</a></section>
   ${todo.length ? `<div class="panel" style="border-color:var(--accent)"><b>${todo.length} 份採購合約等你處理</b></div>` : ''}
   <nav class="filters">${Object.keys(groups).map(g => `<button class="chip" data-uf="${g}" aria-pressed="${uFilter === g}">${g} ${all.filter(groups[g]).length}</button>`).join('')}</nav>
