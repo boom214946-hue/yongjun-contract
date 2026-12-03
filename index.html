@@ -82,6 +82,7 @@ th{font-size:12px;color:var(--muted);font-weight:700}
   <nav class="pages" role="tablist" id="nav" hidden>
     <button role="tab" data-page="cars">簽合約</button>
     <button role="tab" data-page="contracts">合約列表</button>
+    <button role="tab" data-page="purs" id="nav-purs">採購合約</button>
     <button role="tab" data-page="pays" id="nav-pays">繳款單</button>
     <button role="tab" data-page="docs" id="nav-docs">證件申請</button>
     <button role="tab" data-page="dlvs" id="nav-dlvs">交車</button>
@@ -125,7 +126,7 @@ async function act(payload, btn) {
 
 // ===== 資料 =====
 let signFiles = [];
-let pFilter = '', dFilter = '', tFilter = '', aFilter = '';
+let pFilter = '', dFilter = '', tFilter = '', aFilter = '', uFilter = '';
 let D = null, page = 'cars', kFilter = '待簽約', carQ = '', SETTINGS = null, sealEdit = {};
 const isBoss = () => D && D.me.isBoss;
 const PAPER = () => !D || D.signMode !== 'online';
@@ -198,10 +199,10 @@ function b64Blob(dataUrl) {
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
   return new Blob([u], { type: mime });
 }
-async function openPdf(id, btn) {
+async function openPdf(id, btn, action) {
   btn.disabled = true; const t = btn.textContent; btn.textContent = '讀取中…';
   try {
-    const r = await api({ action: 'contractPdf', id });
+    const r = await api({ action: action || 'contractPdf', id });
     if (!r.ok) { toast(r.message || '讀取失敗'); return; }
     const url = URL.createObjectURL(b64Blob(r.data));
     const w = window.open(url, '_blank');
@@ -292,6 +293,54 @@ function docModal(r) {
       <button class="btn" data-mclose>關閉</button>
       ${can && r['狀態'] === '待核准' ? `<button class="btn pri" data-dok="${r['編號']}">核准</button>` : ''}
       ${can && r['狀態'] === '已核准' ? `<button class="btn pri" data-drecv="${r['編號']}">登記已領取</button>` : ''}</div>`);
+}
+
+// ===== 採購合約（公司向客人收購）=====
+const UST = { 待簽約: 'active', 已簽約: 'ready', 已付清: 'done', 作廢: 'done' };
+const purMoney = u => (u.pays || []).filter(p => p.kind !== '定金' && ['已付款', '已抵付'].includes(p.state)).reduce((a, p) => a + Number(p.amount || 0), 0);
+function myPurTodo() {
+  const m = D.me;
+  return (D.purs || []).filter(u => u['狀態'] !== '作廢' && (
+    (D.canPurCheck && !u['檢核人'] && u.check && u.check.by && ['待簽約', '已簽約'].includes(u['狀態'])) ||
+    (D.canPayApprove && (u.pays || []).some(p => p.state === '待核准')) ||
+    ((m.isOffice || m.isBoss || D.canPayApprove) && (u.pays || []).some(p => p.state === '已核准' && p.method !== '舊車抵價'))));
+}
+function purNext(u) {
+  if (u['狀態'] === '作廢') return '—';
+  const pays = u.pays || [], tail = pays.find(p => p.kind === '尾款' && p.state !== '作廢');
+  if (u['狀態'] === '已付清') return '完成';
+  const pre = [];
+  if (!u['檢核人']) pre.push(u.check && u.check.by ? '待 Bella 確認檢核' : '待過戶檢核');
+  if (u['抵付狀態'] === '待綁定') pre.push('待綁定銷售合約');
+  if (pre.length) return pre.join('・');
+  if (!tail) return '可申請尾款';
+  if (tail.state === '待核准') return '尾款待核准';
+  if (tail.state === '已核准') return tail.method === '舊車抵價' ? '待記入銷售繳款單' : '尾款待付款';
+  if (u['狀態'] === '待簽約') return '待上傳簽約';
+  return '保留款待處理';
+}
+function renderPurs() {
+  const all = (D.purs || []).slice().sort((a, b) => String(b['合約編號']).localeCompare(String(a['合約編號'])));
+  const todo = myPurTodo();
+  if (!uFilter) uFilter = todo.length ? '待我處理' : '全部';
+  const groups = { 待我處理: u => todo.includes(u), 待簽約: u => u['狀態'] === '待簽約', 已簽約: u => u['狀態'] === '已簽約', 已付清: u => u['狀態'] === '已付清', 車換車: u => !!u['抵付狀態'], 作廢: u => u['狀態'] === '作廢', 全部: () => true };
+  const list = all.filter(groups[uFilter]);
+  return `
+  <section class="row" style="justify-content:space-between"><div><h2 style="font-size:18px">採購合約</h2><div class="small muted">公司向客人（或公司）收購車輛。流程：拍行照、身分證自動填 → 鎖定印出簽約 → 上傳簽好的第一聯 → Bella 過戶檢核 → 申請尾款 → ${esc(D.payApproverEn || 'Yvonne')} 核准 → 付款。車換車的尾款用「抵付車款」，核准後記入銷售合約繳款單。</div></div>
+    <a class="btn acc" href="purchase.html">＋ 新增採購合約</a></section>
+  ${todo.length ? `<div class="panel" style="border-color:var(--accent)"><b>${todo.length} 份採購合約等你處理</b></div>` : ''}
+  <nav class="filters">${Object.keys(groups).map(g => `<button class="chip" data-uf="${g}" aria-pressed="${uFilter === g}">${g} ${all.filter(groups[g]).length}</button>`).join('')}</nav>
+  <section class="panel" style="padding:0"><div class="tbl-wrap"><table class="kt" style="min-width:900px;font-size:13.5px">
+    <thead><tr><th>合約編號</th><th>簽約日</th><th>車輛</th><th>賣方</th><th>業務</th><th style="text-align:right">成交價</th><th style="text-align:right">已付尾款</th><th>狀態</th><th>下一步</th><th></th></tr></thead>
+    <tbody>${list.map(u => `<tr><td class="mono"><b>${esc(u['合約編號'])}</b>${u['關係人交易'] === '是' ? ' <span class="pill stale" title="賣方是關係企業">關係人</span>' : ''}</td><td class="mono">${u['簽約日'] ? md(u['簽約日']) : '—'}</td>
+      <td>${esc(u['車款'])} <span class="mono small muted">${esc(u['車牌'])}</span></td><td>${esc(u['賣方姓名'])}${u['賣方類型'] === '公司' ? ' <span class="small muted">公司</span>' : ''}</td><td>${esc(u['業務'])}</td>
+      <td class="mono" style="text-align:right">${money(+u['成交價'])}</td><td class="mono" style="text-align:right">${purMoney(u) ? money(purMoney(u)) : '—'}</td>
+      <td><span class="pill ${UST[u['狀態']] || 'done'}" title="${esc(u['作廢原因'] || '')}">${esc(u['狀態'])}</span>${u['抵付狀態'] ? ` <span class="small muted">車換車${u['抵付狀態'] === '待綁定' ? '・待綁定' : ''}</span>` : ''}</td>
+      <td class="small">${todo.includes(u) ? `<b style="color:var(--accent)">${esc(purNext(u))}</b>` : esc(purNext(u))}</td>
+      <td><div class="row" style="gap:6px;flex-wrap:nowrap"><a class="btn ${todo.includes(u) ? 'pri' : ''}" href="purchase.html?id=${encodeURIComponent(u['編號'])}">開啟</a>
+        ${u.hasPdf ? `<button class="btn" data-updf="${u['編號']}">PDF</button>` : ''}
+        ${u['狀態'] === '待簽約' && (D.me.canAll || u['建立人'] === D.me.en) || (u['狀態'] === '已簽約' && D.me.isBoss) ? `<button class="btn danger" data-uvoid="${u['編號']}">作廢</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="10" class="muted">沒有採購合約</td></tr>'}</tbody>
+  </table></div></section>`;
 }
 
 // ===== 交車確認單＋出庫單 =====
@@ -501,11 +550,12 @@ function render() {
   if (page === 'settings' && !D.canSet) page = 'cars';
   document.querySelectorAll('[data-page]').forEach(b => b.setAttribute('aria-selected', b.dataset.page === page));
   const v = $('#view');
-  v.innerHTML = page === 'contracts' ? renderContracts() : page === 'settings' ? renderSettings() : page === 'pays' ? renderPays() : page === 'docs' ? renderDocs() : page === 'dlvs' ? renderDlvs() : page === 'agents' ? renderAgents() : renderCars();
+  v.innerHTML = page === 'purs' ? renderPurs() : page === 'contracts' ? renderContracts() : page === 'settings' ? renderSettings() : page === 'pays' ? renderPays() : page === 'docs' ? renderDocs() : page === 'dlvs' ? renderDlvs() : page === 'agents' ? renderAgents() : renderCars();
   const n = myPayTodo().length; $('#nav-pays').textContent = '繳款單' + (n ? ` (${n})` : '');
   const nd = myDocTodo().length; $('#nav-docs').textContent = '證件申請' + (nd ? ` (${nd})` : '');
   const nt = myDlvTodo().length; $('#nav-dlvs').textContent = '交車' + (nt ? ` (${nt})` : '');
   const na = myAgentTodo().length; $('#nav-agents').textContent = '代辦費用' + (na ? ` (${na})` : '');
+  const nu = myPurTodo().length; $('#nav-purs').textContent = '採購合約' + (nu ? ` (${nu})` : '');
   v.style.cssText = 'display:flex;flex-direction:column;gap:14px';
 }
 
@@ -517,12 +567,15 @@ document.addEventListener('click', async e => {
   if (ds.reload !== undefined) { $('#view').innerHTML = '<div class="loading">讀取資料中…</div>'; await load(); if (page === 'settings') loadSettings(); return; }
   if (!D) return;
   if (ds.mclose !== undefined) { closeModal(); return; }
-  if (ds.page) { page = ds.page; render(); window.scrollTo(0, 0); if (page === 'settings') loadSettings(); return; }
+  if (ds.page) { page = ds.page; try { history.replaceState(null, '', page === 'cars' ? location.pathname : '#' + page); } catch (x) {} render(); window.scrollTo(0, 0); if (page === 'settings') loadSettings(); return; }
   if (ds.kf) { kFilter = ds.kf; render(); return; }
   if (ds.pf) { pFilter = ds.pf; render(); return; }
   if (ds.df) { dFilter = ds.df; render(); return; }
   if (ds.tf) { tFilter = ds.tf; render(); return; }
   if (ds.af) { aFilter = ds.af; render(); return; }
+  if (ds.uf) { uFilter = ds.uf; render(); return; }
+  if (ds.updf) { await openPdf(ds.updf, t, 'purPdf'); return; }
+  if (ds.uvoid) { const reason = prompt('作廢原因（必填）'); if (!reason) return; await act({ action: 'purVoid', id: ds.uvoid, reason: reason.trim() }, t); return; }
   if ('anew' in ds) { agentNewModal(); return; }
   if (ds.aview) { agentModal(D.agents.find(x => x['編號'] === ds.aview)); return; }
   if (ds.avoid !== undefined) { $('#avoidBox').hidden = false; $('#avoid-reason').focus(); return; }
@@ -608,6 +661,7 @@ document.addEventListener('submit', async e => {
     // 從業務系統「簽合約」按鈕進來（網址帶 ?car=車輛編號），直接打開簽約頁
     const car = new URLSearchParams(location.search).get('car');
     if (car) { location.replace('contract.html?car=' + encodeURIComponent(car)); return; }
+    const h = location.hash.slice(1); if (['contracts', 'purs', 'pays', 'docs', 'dlvs', 'agents'].includes(h)) page = h;
     await load();
   } catch (e) {
     if (e && e.message === 'relogin') return;
