@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>合約線上簽署</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#eceae5;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#161616;font-size:16px;line-height:1.55}
+[hidden]{display:none!important}
+header{background:#1d3557;color:#fff;padding:14px 16px}
+header b{font-size:17px;display:block}
+header span{font-size:13px;opacity:.85}
+main{max-width:760px;margin:0 auto;padding:12px 12px 40px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.card h2{font-size:17px;margin:0 0 8px;color:#1d3557}
+.pw{position:relative;margin:0 auto;overflow:hidden}
+.pw>.pdoc{position:absolute;left:0;top:0;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+.zoomwrap.on{overflow:auto;max-height:80vh}.zoomwrap.on .pw{overflow:visible}
+.zbtn{font:inherit;font-size:14px;border:1px solid #c9ccd3;background:#fff;border-radius:8px;padding:6px 12px;margin:0 0 8px;cursor:pointer}
+.hl{background:#fff4d6;border-radius:8px;padding:10px 12px;font-size:15px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.drop{border:1.5px dashed #b9bfc8;border-radius:10px;padding:14px;text-align:center;color:#5b6878;font-size:15px;display:block;cursor:pointer}
+.drop input{display:none}
+.thumb{max-width:160px;border-radius:8px;border:1px solid #ddd;margin-top:6px}
+.padbox{border:1.5px solid #9aa3ad;border-radius:10px;background:#fff;height:220px;position:relative}
+.padbox canvas{width:100%;height:100%;display:block;border-radius:10px}
+.padbox span{position:absolute;left:12px;bottom:8px;font-size:13px;color:#9aa3ad;pointer-events:none}
+.btn{font:inherit;font-size:16px;border:0;border-radius:10px;padding:12px 18px;cursor:pointer;background:#f4b942;color:#111;font-weight:700;min-height:48px;width:100%}
+.btn.line{background:#fff;border:1px solid #c9ccd3;font-weight:500;width:auto;min-height:38px;padding:6px 14px;font-size:14px}
+.btn:disabled{opacity:.5}
+.msg{text-align:center;padding:40px 16px;font-size:16px}
+.muted{color:#5b6878;font-size:13px}
+#render{position:fixed;left:-9999px;top:0}
+</style>
+</head>
+<body>
+<header><b id="hd">合約線上簽署</b><span id="hs">讀取中…</span></header>
+<main id="main"><div class="card msg" id="msg">讀取中…</div></main>
+<script src="purdoc.js"></script>
+<script>
+(function(){
+"use strict";
+const API_URL = 'https://script.google.com/macros/s/AKfycby_vI567ooErkHa1ay1hhoM9KjoTuelECq1w-qJB8yX_j2XvsuQZ2xR6M7fke8dFZSg/exec';
+const $=s=>document.querySelector(s), D=window.PurDoc, esc=D.esc, money=D.money;
+const T=new URLSearchParams(location.search).get('t')||'';
+let R=null,PAD=null,seal='';
+async function api(p){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({t:T},p))});return r.json();}
+function fail(m){$('#main').innerHTML=`<div class="card msg">${esc(m)}</div>`;$('#hs').textContent='';}
+let zoom=false;
+function fit(){const wr=$('.pw');if(!wr)return;const pg=wr.firstElementChild,z=zoom?1:Math.min(1,(wr.parentElement.clientWidth)/pg.offsetWidth);pg.style.transform=`scale(${z})`;pg.style.transformOrigin='top left';wr.style.width=pg.offsetWidth*z+'px';wr.style.height=pg.offsetHeight*z+'px';}
+window.addEventListener('resize',fit);
+function render(){
+  const s1=R.stage==='s1',d=R.data,dep=s1&&d.payMode!=='one'&&D.N(d.deposit)&&d.depMethod!=='匯款'?D.N(d.deposit):0;
+  $('#hd').textContent=(R.company.name||'')+'｜採購合約 '+R.no;$('#hs').textContent=(s1?'第一次：簽約':'第二次：交車接管里程確認')+'・業務 '+R.sales;
+  $('#main').innerHTML=`
+  <div class="card"><h2>${s1?'請確認合約內容後簽名':'請確認接管時間與里程後簽名'}</h2>
+    ${s1?`<p class="muted" style="margin:0">合約共九條，可按「放大閱讀」或用兩指縮放。有任何疑問請先聯絡業務，確認後再簽名。</p>`:
+    `<div class="hl">接管時間：<b>${esc(R.s2.handover)}</b><br>里程表數：<b>${money(R.s2.mileage)} 公里</b><br><span style="font-size:14px">您簽名即保證上述里程為本車實際行駛里程，未經調整、竄改或更換儀表；如有不實，買方得逕行解除契約退車，您應返還全部已收款項並賠償損害，並自負民事及刑事責任，不另行議價。</span></div>`}</div>
+  <div class="card" style="padding:8px"><button class="zbtn" type="button" id="zm">🔍 放大閱讀</button><div class="zoomwrap"><div class="pw">${D.page(d,{company:R.company,no:R.no,staffName:R.sales,s2:R.s2,copy:'採購合約 '+R.no+'・簽署前預覽'})}</div></div></div>
+  <div class="card">
+    ${dep?`<label class="chk"><input type="checkbox" id="dep"><span>我已收到定金現金 <b>NT$${money(dep)}</b></span></label>`:''}
+    ${s1&&R.corp?`<p style="margin:0 0 6px">貴公司為賣方：請由代表人簽名，並上傳公司大小章（蓋在白紙上拍照）。</p><label class="drop">📷 上傳公司大小章照片<input type="file" accept="image/*" id="seal"></label><div id="sealv"></div>`:''}
+    <label class="chk"><input type="checkbox" id="agree"><span>我已閱讀並同意本合約${s1?'':'第四條接管里程與里程保證'}內容，同意以電子簽名方式簽署，與親筆簽名有同等效力。</span></label>
+    <div class="padbox"><canvas id="pad"></canvas><span>請在這裡簽名${R.corp?'（代表人）':''}</span></div>
+    <div style="display:flex;justify-content:flex-end;margin:8px 0"><button class="btn line" type="button" id="clr">清除重簽</button></div>
+    <button class="btn" type="button" id="go">確認送出簽名</button>
+    <p class="muted">送出後我們的業務人員會再跟您確認身分。這個連結簽完就會失效。</p>
+  </div>`;
+  requestAnimationFrame(()=>{fit();PAD=D.pad($('#pad'));});
+}
+document.addEventListener('change',async e=>{if(e.target.id==='seal'&&e.target.files[0]){seal=await D.shrink(e.target.files[0],1200);$('#sealv').innerHTML=`<img class="thumb" src="${seal}" alt="公司大小章">`;}});
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='clr'){PAD.clear();return;}
+  if(t.id==='zm'){zoom=!zoom;$('.zoomwrap').classList.toggle('on',zoom);t.textContent=zoom?'↩ 縮回整頁':'🔍 放大閱讀';fit();return;}
+  if(t.id!=='go')return;
+  if($('#dep')&&!$('#dep').checked){alertBox('請確認已收到定金');return;}
+  if(R.stage==='s1'&&R.corp&&!seal){alertBox('請上傳公司大小章照片');return;}
+  if(!$('#agree').checked){alertBox('請勾選同意');return;}
+  const sig=PAD.png();if(!sig){alertBox('請簽名');return;}
+  t.disabled=true;t.textContent='送出中…';
+  try{const r=await api({action:'pubPurSign',agree:true,sig,seal,depAck:$('#dep')?$('#dep').checked:false});
+    if(r.ok){$('#main').innerHTML=`<div class="card msg"><b style="font-size:20px">✓ 簽署完成</b><br><br>${esc(r.message)}</div>`;window.scrollTo(0,0);}
+    else{alertBox(r.message);t.disabled=false;t.textContent='確認送出簽名';}}
+  catch(x){alertBox('連線失敗，請再試一次');t.disabled=false;t.textContent='確認送出簽名';}
+});
+function alertBox(m){let b=$('#ab');if(!b){b=document.createElement('div');b.id='ab';b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:10px;z-index:9;max-width:90vw;font-size:15px';document.body.appendChild(b);}b.textContent=m;b.hidden=false;clearTimeout(b._h);b._h=setTimeout(()=>b.hidden=true,3500);}
+(async()=>{
+  if(!/^[0-9a-f]{40}$/.test(T)){fail('連結不完整，請確認業務傳給您的完整連結。');return;}
+  try{R=await api({action:'pubPurGet'});if(!R.ok){fail(R.message);return;}render();}
+  catch(e){fail('無法連線，請稍後再試，或聯絡我們的業務人員。');}
+})();
+})();
+</script>
+</body>
+</html>
