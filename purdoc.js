@@ -21,7 +21,8 @@
 .pdoc .cl{margin:.35mm 0;font-size:8.3pt}
 .pdoc .ck{display:inline-block;width:1em;height:1em;border:1px solid #222;vertical-align:-.15em;margin:0 .2em 0 .45em;position:relative}
 .pdoc .ck.on::after{content:"";position:absolute;left:.3em;top:.02em;width:.3em;height:.6em;border:solid #000;border-width:0 .15em .15em 0;transform:rotate(45deg)}
-.pdoc .sig2{display:inline-block;width:30mm;height:9mm;border-bottom:1px solid #777;vertical-align:middle;position:relative}
+.pdoc .km{display:flex;align-items:flex-end;gap:1mm;justify-content:space-between}.pdoc .km .kt{white-space:nowrap;letter-spacing:-.02em}.pdoc .km .v{padding:0 .12em}.pdoc .km .ks{flex:none;display:flex;flex-direction:column;align-items:flex-start}
+.pdoc .sig2{display:inline-block;width:26mm;height:9mm;border-bottom:1px solid #777;position:relative}
 .pdoc .sig2 img{position:absolute;left:0;bottom:0;max-width:100%;max-height:100%}
 .pdoc .sign{display:grid;grid-template-columns:1fr 1fr;border:1px solid #2b2b2b;margin-top:1.4mm}
 .pdoc .sign>div{padding:1.3mm 2mm}.pdoc .sign>div+div{border-left:1px solid #2b2b2b}
@@ -31,7 +32,7 @@
 .pdoc .stamp i.s{flex:none;width:18mm}
 .pdoc .stamp i.has{border-color:transparent}
 .pdoc .stamp img{max-width:100%;max-height:100%;object-fit:contain}
-.pdoc .when{font-size:6.8pt;color:#555}
+.pdoc .when{font-size:6.8pt;color:#555}.pdoc .km .when{font-size:6pt}
 .pdoc .foot{position:absolute;left:10mm;right:10mm;bottom:4mm;display:flex;justify-content:space-between;font-size:7pt;color:#666;border-top:1px solid #ccc;padding-top:.6mm}
 .pdoc table.pm td,.pdoc table.pm th{font-size:8.2pt;padding:.9mm 1.4mm}
 .pdoc table.pm td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -73,6 +74,7 @@
     const amt = k => N(d[k + 'Amt']) ? money(N(d[k + 'Amt'])) : '—';
     const s2 = o.s2 || null, ho = s2 && String(s2.handover || '').match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/);
     const sg = o.sigs || {}, img = u => u ? `<img src="${u}" alt="">` : '';
+    const who = x => x === '甲' ? '甲方' : x === '乙' ? '乙方' : (x || '');
     return `<section class="pdoc">
   <h1>汽車買賣合約書</h1>
   <div class="sub"><span>（採購・線上簽署）</span><b>簽約日期：中華民國 ${V(sd ? sd.getFullYear() - 1911 : '')} 年 ${V(sd ? sd.getMonth() + 1 : '')} 月 ${V(sd ? sd.getDate() : '')} 日</b><span>合約編號 ${V(o.no || '（鎖定後產生）')}</span></div>
@@ -95,7 +97,8 @@
   <div class="box"><div class="r">甲方應交付：出廠證明 ${V(cnt('fc'))} 本、海關完稅證明 ${V(cnt('tax'))} 本、備份鑰匙 ${V(cnt('key'))} 支。交車時如有短少，甲方同意每短少一項依下列金額自尾款扣除：備份鑰匙每支新臺幣 ${V(amt('key'))} 元、出廠證明新臺幣 ${V(amt('fc'))} 元、海關完稅證明新臺幣 ${V(amt('tax'))} 元。</div></div>
   <div class="sec">第四條：交車、接管及里程保證</div>
   <p class="cl">一、甲方應於中華民國 ${V(db ? rocTxt(db) : '')} 前，帶齊證件連同本車交付乙方，交車時車況應與議價時相同。乙方發現議價時所無之碰撞損傷、零件故障、證件不齊，或引擎、變速系統故障時，得要求退車或重新議價，甲方不得異議。</p>
-  <p class="cl">二、乙方於中華民國 ${ho ? V(+ho[1] - 1911) : T('　')} 年 ${ho ? V(+ho[2]) : T('　')} 月 ${ho ? V(+ho[3]) : T('　')} 日 ${ho ? V(ho[4]) : T('　')} 時 ${ho ? V(ho[5]) : T('　')} 分接管本車及配件、附件，里程表數 ${s2 && s2.mileage ? V(money(s2.mileage), 'big') : T()} 公里，甲方確認簽名：<span class="sig2">${img(sg.s2)}</span>${o.s2At ? `<span class="when">（${esc(o.s2At)}）</span>` : ''}。<b>甲方保證上述里程為本車實際行駛里程，未經調整、竄改或更換儀表；如有不實，乙方得逕行解除契約退車，甲方應返還全部已收款項並賠償乙方所受損害，並自負民事及刑事責任，雙方不另行議價。</b></p>
+  <div class="cl km"><div class="kt">二、乙方於中華民國 ${ho ? V(+ho[1] - 1911) : T('　')} 年 ${ho ? V(+ho[2]) : T('　')} 月 ${ho ? V(+ho[3]) : T('　')} 日 ${ho ? V(ho[4]) : T('　')} 時 ${ho ? V(ho[5]) : T('　')} 分接管本車及配件、附件，里程表數 ${s2 && s2.mileage ? V(money(s2.mileage), 'big') : T('　　　　')} 公里，甲方確認簽名：</div><div class="ks"><span class="sig2">${img(sg.s2)}</span>${o.s2At ? `<span class="when">${esc(o.s2At)}</span>` : ''}</div></div>
+  <p class="cl"><b>甲方保證上述里程為本車實際行駛里程，未經調整、竄改或更換儀表；如有不實，乙方得逕行解除契約退車，甲方應返還全部已收款項並賠償乙方所受損害，並自負民事及刑事責任，雙方不另行議價。</b></p>
   <div class="sec">第五條：鈑件及第三方鑑定</div>
   <div class="box"><div class="r">本車是否曾更換鈑件：${CK(d.panel === '否')}否${CK(yes)}是${yes && P.length ? '，已知更換部位：' + P.map(p => V(p)).join('、') : ''}</div>
     <div class="r">${d.panel ? (yes ? '除上述已註記之更換部位外，可配合第三方鑑定，車況若與現場約定不符，買方有權依鑑價比例圖折抵車款或全額解約退車。' : '全車原鈑件，可配合第三方鑑定，若發現鈑件更換，買方有權依鑑價比例圖折抵車款或全額解約退車。') : '　'}</div></div>
@@ -106,9 +109,9 @@
   <div class="sec">第八條：代償及稅費</div>
   <p class="cl">一、本車目前${CK(!loan && d.loan === '無')}無${CK(loan)}有貸款或動產擔保設定。如有，甲方同意乙方自車款中代為清償，代償金額以實際結清金額為準，詳附件付款明細；代償金額超過應付甲方之車款時，甲方應先將差額支付乙方，乙方再代為清償。<br>
   二、甲方同意乙方自車款扣除代繳之稅金、罰鍰及其他一切費用。<br>
-  三、本車 ${V(d.taxYear || '')} 年度全期牌照稅由 ${V(d.licTax || '')} 方負責繳清；全期燃料費由 ${V(d.fuelFee || '')} 方負責繳清；過戶手續費由乙方負責；保險由乙方負責。甲方同意由乙方全權辦理過戶。</p>
+  三、本車 ${V(d.taxYear || '')} 年度牌照稅由 ${V(who(d.licTax))} 負責繳清；公路養管費由 ${V(who(d.fuelFee))} 負責繳清；過戶手續費由乙方負責；保險由乙方負責。甲方同意由乙方全權辦理過戶。</p>
   <div class="sec">第九條：其他</div>
-  <p class="cl">本合約以電子簽名方式簽署，與親筆簽名有同等效力；合約內容分簽約、交車接管兩次完成，雙方各存一份電子檔為憑，簽約當日生效。</p>
+  <p class="cl">本合約以電子簽名方式簽署，與親筆簽名有同等效力；合約內容分簽約、交車接管兩次完成，雙方各存一份電子檔為憑，簽約當日生效。<br>因本合約發生之爭議，雙方同意以${esc(c.court || '臺灣桃園地方法院')}為第一審管轄法院。</p>
   <div class="sign">
     <div><b>甲方（賣方）</b>
       <p>${corp ? '公司名稱' : '姓名'}：${V(d.sellerName || '')}　${corp ? '統一編號' : '身分證統一編號'}：${V(String(d.sellerId || '').toUpperCase())}</p>
