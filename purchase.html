@@ -223,9 +223,9 @@ table.t input{width:80px;border:1px solid #cfd4db;border-radius:6px;padding:4px 
         <label class="f">甲方交車期限<input type="date" name="deliverBy"></label>
         <label class="f">預計過戶日<input type="date" name="transfer"></label>
         <label class="f">稅費年度（民國）<input name="taxYear" inputmode="numeric"></label>
-        <div class="f full" style="display:flex;flex-wrap:wrap;gap:12px;font-size:14px">
-          <span>全期牌照稅由 <span class="seg" style="display:inline-flex"><label><input type="radio" name="licTax" value="甲">甲方</label><label><input type="radio" name="licTax" value="乙">乙方</label></span> 繳清</span>
-          <span>全期燃料費由 <span class="seg" style="display:inline-flex"><label><input type="radio" name="fuelFee" value="甲">甲方</label><label><input type="radio" name="fuelFee" value="乙">乙方</label></span> 繳清</span></div>
+        <div class="f full" style="display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--ink);font-weight:400">
+          <div>牌照稅由 <span class="seg" style="display:inline-flex"><label><input type="radio" name="licTax" value="甲">甲方</label><label><input type="radio" name="licTax" value="乙">乙方</label><label><input type="radio" name="licTax" value="甲乙雙方依交車日比例分攤">雙方依交車日比例分攤</label></span> 負責繳清</div>
+          <div>公路養管費由 <span class="seg" style="display:inline-flex"><label><input type="radio" name="fuelFee" value="甲">甲方</label><label><input type="radio" name="fuelFee" value="乙">乙方</label><label><input type="radio" name="fuelFee" value="甲乙雙方依交車日比例分攤">雙方依交車日比例分攤</label></span> 負責繳清</div></div>
       </div>
       <div class="sum" id="inspBox"></div>
       <h3>代售人（沒有就空白）</h3>
@@ -383,7 +383,7 @@ function validate(){
   else if(v('panel')==='是'){if(!['pt_hood','pt_roof','pt_trunk','pt_door','pt_ff','pt_rf','pt_other'].some(k=>v(k)))E('panel','請勾選已知更換的部位');if(v('pt_door')&&!v('doorPos'))E('doorPos','請填哪一個車門');if(v('pt_other')&&!v('otherPart'))E('otherPart','請填其他部位');}
   if(!v('deliverBy'))E('deliverBy','請填甲方交車期限');if(!v('transfer'))E('transfer','請填預計過戶日');
   if(!/^\d{2,3}$/.test(v('taxYear')))E('taxYear','請填稅費年度（民國）');
-  if(!v('licTax'))E('licTax','請選牌照稅由誰繳');if(!v('fuelFee'))E('fuelFee','請選燃料費由誰繳');
+  if(!v('licTax'))E('licTax','請選牌照稅由誰繳');if(!v('fuelFee'))E('fuelFee','請選公路養管費由誰繳');
   if(corp)W('sellerType','賣方是公司：要拿發票、市府函、設立（變更）登記表、最新一期 401 表，過戶書表要蓋公司大小章；線上簽約時要上傳公司大小章照片');
   if(INIT&&(INIT.related||[]).includes(v('sellerName')))W('sellerName','賣方是關係企業：系統會標記為關係人交易');
   if(v('loan')==='有')W('loan','有貸款：要先代償解除動保才能過戶，結清金額之後在「款項」填');
@@ -404,7 +404,7 @@ $('#issList').addEventListener('click',e=>{const li=e.target.closest('li');if(!l
 
 /* ---------- 合約預覽 ---------- */
 function docOpts(copy,forPdf){
-  const c=PUR?INIT.company:(comp()?{name:comp()['公司名稱'],tax:comp()['統一編號'],addr:comp()['地址'],phone:comp()['電話']}:{});
+  const c=PUR?INIT.company:(comp()?{name:comp()['公司名稱'],tax:comp()['統一編號'],addr:comp()['地址'],phone:comp()['電話'],court:comp()['管轄法院']}:{});
   const staffEn=PUR?PUR['業務']:(INIT&&INIT.me.isSales?INIT.me.en:v('sales'));
   const staff=(INIT&&INIT.staff||[]).find(s=>s.en===staffEn)||{};
   const sg=PUR?PUR.sign||{}:{},S=INIT&&INIT.sigs||{};
@@ -568,15 +568,16 @@ function renderTrade(){
 let chkUploads=[],chkFiles=null;
 function renderCheck(){
   const s=$('#secCheck');if(!PUR||PUR['狀態']==='作廢'){s.hidden=true;return;}s.hidden=false;
+  const me=INIT.me,owner=me.canAll||PUR['業務']===me.en||PUR['建立人']===me.en;
   const c=PUR.check||{},d=PUR.data||{},done=!!PUR['檢核人'],can=INIT.checker,applied=(PUR.pays||[]).some(p=>p.kind==='尾款'&&p.state!=='作廢');
   const lock=done||applied||!['待簽約','已簽約'].includes(PUR['狀態']),m=PUR.money;
   const gv=k=>c.got&&c.got[k]!==''&&c.got[k]!=null?c.got[k]:'—';
   s.innerHTML=`<h2>過戶檢核 ${done?`<span class="pill ok">${esc(PUR['檢核人'])} 已確認 ${esc(String(PUR['檢核時間']).slice(5,16))}</span>`:'<span class="pill wait">待檢核</span>'}</h2>
-    <p class="hint" style="margin-top:0">業務上傳資料；Bella 逐項打勾確認。檢核沒完成，尾款不能申請（代償不用等檢核）。</p>
+    <p class="hint" style="margin-top:0">業務逐項打勾、上傳附件後按「送交 Bella 確認」；Bella 核對後按「確認檢核完成」。檢核沒完成，尾款不能申請（代償不用等檢核）。</p>
     <div class="tw"><table class="t"><thead><tr><th>證件鑰匙</th><th class="n">合約</th><th class="n">實收（牽車時填）</th></tr></thead><tbody>${INIT.items.map(([k,n,u])=>`<tr><td>${n}</td><td class="n">${N(d[k+'Count'])} ${u}</td><td class="n">${esc(gv(k))} ${u}</td></tr>`).join('')}</tbody></table></div>
     ${m.short?`<label class="chk"><input type="checkbox" id="c-hold" ${c.hold?'checked':''} ${lock?'disabled':''}><span>短少的東西客人之後會補交：${esc(m.lack.join('、'))}，<b>先保留不付</b>（交齊再付，交不出來轉為扣款）</span></label>`:''}
-    <h3>逐項確認${can?'':'（由 Bella 打勾）'}</h3>
-    ${PUR.req.map(([k,n])=>`<label class="chk"><input type="checkbox" data-item="${k}" ${c.items&&c.items[k]?'checked':''} ${!can||lock?'disabled':''}><span>${esc(n)}</span></label>`).join('')}
+    <h3>逐項確認 ${c.sent&&!done?`<span class="pill wait">${esc(c.sent)} 已送交，待 Bella 確認</span>`:''}</h3>
+    ${PUR.req.map(([k,n])=>`<label class="chk"><input type="checkbox" data-item="${k}" ${c.items&&c.items[k]?'checked':''} ${!(can||owner)||lock?'disabled':''}><span>${esc(n)}${c.items&&c.items[k]&&c.itemsBy&&c.itemsBy[k]?` <span class="hint">（${esc(c.itemsBy[k])}）</span>`:''}</span></label>`).join('')}
     ${d.sellerType!=='公司'?`<p class="hint">賣方身分證：發證日期 ${esc(d.idIssue||'—')}・${esc(d.idPlace||'—')}・${esc(d.idType||'—')}（內政部「國民身分證領補換資料查詢」）</p>`:''}
     <h3>附件（身分證影本、領補換查詢截圖、監理車單、清償證明、公司文件等）</h3>
     <div class="thumbs" id="c-files">${(c.files||[]).length?(chkFiles?chkFiles.map(x=>`<div><img src="${x.data}" alt="附件">${lock?'':`<button type="button" data-rmfile="${x.id}">✕</button>`}</div>`).join(''):'<span class="hint">讀取中…</span>'):''}</div>
@@ -585,6 +586,7 @@ function renderCheck(){
     <label class="f" style="margin-top:8px">備註<input id="c-note" value="${esc(c.note||'')}" ${lock?'disabled':''}></label>
     <div class="row right" style="margin-top:10px">
       ${!lock?'<button class="btn line" type="button" id="c-save">儲存</button>':''}
+      ${!lock&&owner&&!can?'<button class="btn primary" type="button" id="c-send">送交 Bella 確認</button>':''}
       ${can&&!lock?'<button class="btn primary" type="button" id="c-done">確認檢核完成</button>':''}
       ${can&&done&&!applied&&['待簽約','已簽約'].includes(PUR['狀態'])?'<button class="btn line" type="button" id="c-undo">取消確認（要修改）</button>':''}</div>`;
   renderNewUploads();
@@ -733,10 +735,10 @@ document.addEventListener('click',async e=>{
   if(ds.unbind){if(!confirm(`確定改為${ds.unbind}付款？（客人沒有跟我們買車，依合約抵付條文改以${ds.unbind}支付）`))return;await act({action:'purUnbind',id:KID,method:ds.unbind},t);return;}
   if(ds.rmfile){chkFiles=chkFiles.filter(x=>x.id!==ds.rmfile);renderCheck();return;}
   if(ds.rmup!==undefined){chkUploads.splice(+ds.rmup,1);renderNewUploads();return;}
-  if(t.id==='c-save'||t.id==='c-done'||t.id==='c-undo'){
+  if(t.id==='c-save'||t.id==='c-done'||t.id==='c-undo'||t.id==='c-send'){
     const done=t.id==='c-done';
     if(done&&$$('[data-item]').some(i=>!i.checked)){toast('還有項目沒打勾');return;}
-    const p=checkPayload(done);if(t.id==='c-undo'){const c=PUR.check||{};p.check.items=c.items||{};p.check.hold=!!c.hold;p.check.note=c.note||'';}
+    const p=checkPayload(done);if(t.id==='c-send')p.submit=true;if(t.id==='c-undo'){const c=PUR.check||{};p.check.items=c.items||{};p.check.hold=!!c.hold;p.check.note=c.note||'';}
     const r=await act(p,t);if(r&&r.ok){chkUploads=[];chkFiles=null;}return;}
   if(ds.apply){applyModal(ds.apply);return;}
   if(t.id==='p-holdcut'){if(!confirm('客人交不出來，保留款轉為扣款，不再支付？'))return;await act({action:'purHold',id:KID},t);return;}
